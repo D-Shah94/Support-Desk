@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment / secrets
+.env
+.env.*
+Claude API Key.txt
+*.key
+
+# Logs
+logs/
+*.log
+npm-debug.log*
