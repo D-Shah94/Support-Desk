@@ -7,17 +7,44 @@ function TicketDetailPage() {
   const { id } = useParams()
   const [ticket, setTicket] = useState(null)
   const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
-    setTicket(null)
+    let cancelled = false
+    setLoading(true)
     setError(null)
-    fetchTicketById(id)
-      .then(setTicket)
-      .catch((err) => setError(err.message))
-  }, [id])
+    setTicket(null)
 
-  if (error) return <ErrorMessage message={error} />
-  if (!ticket) return null
+    fetchTicketById(id)
+      .then((data) => {
+        if (!cancelled) setTicket(data)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [id, retryCount])
+
+  if (loading) return <p>Loading ticket…</p>
+
+  if (error) {
+    if (error.status === 404) {
+      return <ErrorMessage message="Ticket not found." />
+    }
+    return (
+      <ErrorMessage
+        message="Something went wrong loading this ticket."
+        onRetry={() => setRetryCount((n) => n + 1)}
+      />
+    )
+  }
 
   return (
     <article className="ticket-card" aria-label={`Ticket #${ticket.id}: ${ticket.subject}`}>

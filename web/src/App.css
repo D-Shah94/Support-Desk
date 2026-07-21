@@ -63,3 +63,9 @@
 .badge--priority-low {
   background: #d8e8f8;
 }
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
