@@ -1,1 +1,65 @@
-/* App-specific styles. Boilerplate removed — add real styles as the UI grows. */
+.ticket-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.ticket-card {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.ticket-card h2 {
+  margin: 0.25rem 0;
+  font-size: 1.1rem;
+}
+
+.ticket-card__id {
+  margin: 0;
+  color: #888;
+  font-size: 0.85rem;
+}
+
+.ticket-card__meta {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ticket-card__requester {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  text-transform: capitalize;
+  background: #eee;
+}
+
+.badge--status-open {
+  background: #d1f0d1;
+}
+
+.badge--status-pending {
+  background: #fdf0c0;
+}
+
+.badge--status-closed {
+  background: #e0e0e0;
+}
+
+.badge--priority-high {
+  background: #f8d0d0;
+}
+
+.badge--priority-medium {
+  background: #fde8c0;
+}
+
+.badge--priority-low {
+  background: #d8e8f8;
+}

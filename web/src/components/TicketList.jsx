@@ -1,12 +1,12 @@
+import TicketCard from './TicketCard.jsx'
+
 function TicketList({ tickets }) {
   return (
-    <ul>
+    <div className="ticket-grid">
       {tickets.map((ticket) => (
-        <li key={ticket.id}>
-          {ticket.subject} — {ticket.status} ({ticket.priority})
-        </li>
+        <TicketCard key={ticket.id} ticket={ticket} />
       ))}
-    </ul>
+    </div>
   )
 }
 

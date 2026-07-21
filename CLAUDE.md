@@ -4,7 +4,7 @@ Small full-stack app for browsing support tickets: a Node/Express API serves tic
 
 ## Stack
 
-- **Web**: React 19 + Vite 8 (`web/`)
+- **Web**: React 19 + Vite 8 (`web/`), with `react-router-dom` for client-side routing
 - **API**: Node + Express 4, ESM (`server/`), with `helmet` for security headers
 - **Data**: in-memory array (`server/src/data/tickets.js`) — no database in Week 1
 
@@ -42,10 +42,11 @@ curl -s http://localhost:4000/api/tickets   # expect JSON array of 3 tickets
 - Client pages: `web/src/pages/`
 - Client presentational components: `web/src/components/`
 - Client API calls: `web/src/services/`
+- Client routes are defined in `web/src/App.jsx` (wrapped in `BrowserRouter`); each route's screen is a component in `web/src/pages/`
 
 ## Do not
 
 - No database — data stays in-memory for now.
 - No auth/authentication layer yet.
-- No unapproved dependencies — additions must be explicit and minimal (currently: `express`, `cors`, `helmet` on the API; `react`, `react-dom` on the web).
+- No unapproved dependencies — additions must be explicit and minimal (currently: `express`, `cors`, `helmet` on the API; `react`, `react-dom`, `react-router-dom` on the web).
 - Never commit `node_modules/` or secrets (`.env`, API keys) — already enforced by `.gitignore`.
