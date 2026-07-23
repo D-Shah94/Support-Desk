@@ -1,6 +1,11 @@
-function TicketCard({ ticket }) {
+function TicketCard({ ticket, onSelect }) {
   return (
-    <article className="ticket-card" aria-label={`Ticket #${ticket.id}: ${ticket.subject}`}>
+    <button
+      type="button"
+      className="ticket-card"
+      aria-label={`Ticket #${ticket.id}: ${ticket.subject}`}
+      onClick={() => onSelect(ticket.id)}
+    >
       <p className="ticket-card__id">#{ticket.id}</p>
       <h2>{ticket.subject}</h2>
       <p className="ticket-card__meta">
@@ -8,7 +13,7 @@ function TicketCard({ ticket }) {
         <span className={`badge badge--priority-${ticket.priority}`}>{ticket.priority}</span>
       </p>
       <p className="ticket-card__requester">{ticket.requester}</p>
-    </article>
+    </button>
   )
 }
 

@@ -7,6 +7,8 @@ export const tickets = [
     status: "open",
     priority: "high",
     requester: "alice@example.com",
+    description:
+      "I keep getting an 'invalid credentials' error even after resetting my password twice. This started yesterday afternoon.",
   },
   {
     id: 2,
@@ -14,6 +16,8 @@ export const tickets = [
     status: "pending",
     priority: "medium",
     requester: "bob@example.com",
+    description:
+      "My last invoice shows two charges for the same monthly plan. Can someone confirm whether I was double-billed?",
   },
   {
     id: 3,
@@ -21,5 +25,7 @@ export const tickets = [
     status: "open",
     priority: "low",
     requester: "carol@example.com",
+    description:
+      "I'd like to download a copy of all my account data before switching plans. Is there a self-serve export option?",
   },
 ];

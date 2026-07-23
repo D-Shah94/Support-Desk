@@ -10,6 +10,15 @@
   padding: 1rem;
 }
 
+button.ticket-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 .ticket-card h2 {
   margin: 0.25rem 0;
   font-size: 1.1rem;
