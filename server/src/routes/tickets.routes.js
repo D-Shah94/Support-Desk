@@ -1,19 +1,21 @@
 import { Router } from "express";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { listTickets } from "../controllers/tickets.controller.js";
-import { tickets } from "../data/tickets.js";
+import { listTickets, getTicketById } from "../services/ticketService.js";
 
 const router = Router();
 
-router.get("/", asyncHandler(listTickets));
+router.get(
+  "/",
+  asyncHandler((req, res) => {
+    res.json(listTickets());
+  }),
+);
 
-router.get("/:id", (req, res) => {
-  const ticket = tickets.find((t) => t.id === Number(req.params.id));
-  if (!ticket) {
-    return res.status(404).json({ error: `Ticket ${req.params.id} not found` });
-  }
-
-  res.json(ticket);
-});
+router.get(
+  "/:id",
+  asyncHandler((req, res) => {
+    res.json(getTicketById(req.params.id));
+  }),
+);
 
 export default router;
