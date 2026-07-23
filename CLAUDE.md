@@ -18,7 +18,7 @@ Small full-stack app for browsing support tickets: a Node/Express API serves tic
 - `npm run dev` — start Vite dev server
 - `npm run build` — production build
 - `npm run preview` — preview the build
-- `npm run lint` — oxlint
+- `npm run lint` — eslint
 
 **Smoke tests** (server must be running)
 ```
