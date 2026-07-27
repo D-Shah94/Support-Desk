@@ -23,6 +23,7 @@ Small full-stack app for browsing support tickets: a Node/Express API serves tic
 **Smoke tests** (server must be running)
 ```
 curl -s http://localhost:4000/api/health    # expect {"status":"ok"}
+curl -s http://localhost:4000/api/ready     # expect {"status":"ready","tickets":<count>}
 curl -s http://localhost:4000/api/tickets   # expect JSON array of 3 tickets
 ```
 
