@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchTickets } from '../services/ticketsApi.js'
+import { fetchTickets } from '../lib/api.js'
 import TicketList from '../components/TicketList.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import TicketDetailPage from './TicketDetailPage.jsx'

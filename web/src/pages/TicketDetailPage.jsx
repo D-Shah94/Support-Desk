@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchTicketById } from '../services/ticketsApi.js'
+import { fetchTicketById } from '../lib/api.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
 function TicketDetailPage({ id, onBack }) {
