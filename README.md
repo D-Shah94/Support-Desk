@@ -55,12 +55,12 @@ The API listens on `http://localhost:4000`; the web app opens on Vite's dev serv
 
 Other root-level scripts:
 
-| Command | Description |
-| --- | --- |
-| `npm run dev:server` | Run only the API, with `--watch` |
-| `npm run dev:web` | Run only the web app's Vite dev server |
-| `npm run build` | Production build of the web app |
-| `npm start` | Start the API (no watch) |
+| Command              | Description                            |
+| -------------------- | -------------------------------------- |
+| `npm run dev:server` | Run only the API, with `--watch`       |
+| `npm run dev:web`    | Run only the web app's Vite dev server |
+| `npm run build`      | Production build of the web app        |
+| `npm start`          | Start the API (no watch)               |
 
 The web app reads its configuration from `web/.env`:
 
