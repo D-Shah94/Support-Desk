@@ -1,9 +1,3 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
-import TicketsPage from './pages/TicketsPage.jsx'
-import './App.css'
-
-function App() {
-=======
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import TicketsPage from "./pages/TicketsPage.jsx";
