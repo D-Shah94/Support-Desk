@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import TicketsPage from './pages/TicketsPage.jsx'
 import './App.css'
@@ -20,7 +19,6 @@ function App() {
       .catch(() => {});
   }, []);
 
->>>>>>> 0bd2f0a (Provided clarity on ticket counter for open tickets specifically)
   return (
     <BrowserRouter>
       <main>
@@ -29,10 +27,7 @@ function App() {
           <Route path="/" element={<Navigate to="/tickets" replace />} />
           <Route path="/tickets" element={<TicketsPage />} />
         </Routes>
-<<<<<<< HEAD
-=======
         {count != null && <footer>{count} open tickets</footer>}
->>>>>>> 0bd2f0a (Provided clarity on ticket counter for open tickets specifically)
       </main>
     </BrowserRouter>
   );
