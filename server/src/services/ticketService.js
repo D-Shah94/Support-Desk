@@ -1,4 +1,5 @@
 import { tickets } from "../data/tickets.js";
+import { AppError } from "../errors/AppError.js";
 
 export function listTickets() {
   return tickets;
@@ -13,7 +14,7 @@ export function getTicketById(id) {
   const ticket = tickets.find((t) => t.id === numericId);
 
   if (!ticket) {
-    throw new Error(`Ticket ${id} not found`);
+    throw AppError.notFound(`Ticket ${id} not found`);
   }
 
   return ticket;
