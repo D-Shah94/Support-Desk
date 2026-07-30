@@ -24,7 +24,25 @@ export async function findAll() {
 }
 
 // findById
+export async function findById(id) {
+  const { rows } = await query(`${SELECT_TICKET} WHERE T.id = $1`, [id]);
+  // Return the first ticket in the array, or undefined if it doesn't exist
+  return rows[0];
+}
 
 // countByStatus***
+export async function countByStatus(status) {
+  const { rows } = await query(
+    `SELECT COUNT(*) FROM tickets WHERE status = $1`,
+    [status],
+  );
+  // PostgreSQL returns counts as strings (because counts can be massive).
+  // We parse it into an integer for the frontend.
+  return parseInt(rows[0].count, 10);
+}
 
 // countAll
+export async function countAll() {
+  const { rows } = await query(`SELECT COUNT(*) FROM tickets`);
+  return parseInt(rows[0].count, 10);
+}
