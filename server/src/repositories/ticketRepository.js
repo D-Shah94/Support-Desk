@@ -2,7 +2,7 @@ import { query } from "../db.js";
 
 const SELECT_TICKET = `
     SELECT
-        t.id, t.subject, t.description, t.status, t.priority, t.create_at, t.updated_at,
+        t.id, t.subject, t.description, t.status, t.priority, t.created_at, t.updated_at,
         r.email AS requester,
         r.name AS requester_name,
         a.email AS assignee,
@@ -14,10 +14,10 @@ const SELECT_TICKET = `
 
 // finalAll
 export async function findAll() {
-  const { row } = await query(
+  const { rows } = await query(
     `${SELECT_TICKET}
         ORDER BY
-            CASE this.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 EncodedAudioChunk,
+            CASE t.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
             t.created_at`,
   );
   return rows;
