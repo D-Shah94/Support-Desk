@@ -5,11 +5,11 @@ A small full-stack application for browsing support tickets. It's two independen
 - **`server/`** — a Node/Express API that serves ticket data
 - **`web/`** — a React/Vite frontend that presents it
 
-This is Week 1 scope: data lives in memory (no database), and there's no authentication layer yet.
+Week 2 scope: ticket data is now backed by Postgres (migrated with `node-pg-migrate`); there's still no authentication layer yet.
 
 ## Project Structure
 
-`server/` is a small layered Express API: HTTP concerns live in `routes/`, data-access logic lives in `services/` (plain functions, no Express dependency), and the in-memory dataset lives in `data/`. Cross-cutting concerns — typed errors, error-handling middleware, env config, domain constants, and an async-handler wrapper — each get their own directory so route handlers stay thin.
+`server/` is a small layered Express API: HTTP concerns live in `routes/`, business logic lives in `services/` (plain functions, no Express or SQL dependency), and SQL/Postgres-specific data access lives in `repositories/`. Cross-cutting concerns — typed errors, error-handling middleware, env config, domain constants, the DB connection pool, and Postgres migrations — each get their own directory so route handlers stay thin.
 
 `web/` is a Vite/React app: routed screens live in `pages/`, reusable presentational pieces live in `components/`, the API client lives in `lib/api.js`, and `config.js` centralises environment-driven configuration (currently just the API base URL).
 
@@ -17,37 +17,44 @@ This is Week 1 scope: data lives in memory (no database), and there's no authent
 support-desk/
 ├── package.json              # root scripts: install/run both apps together (concurrently)
 ├── server/
+│   ├── migrations/               # node-pg-migrate migrations (pgcrypto, users, tickets, updated_at trigger)
 │   └── src/
 │       ├── index.js              # entrypoint — starts the HTTP listener
 │       ├── app.js                # buildApp(): helmet, cors, json body parsing, routes, error handling
-│       ├── config/               # env-driven config (port, CORS origin)
+│       ├── config/               # env-driven config (port, CORS origin, DATABASE_URL)
 │       ├── constants/            # ticket statuses, priorities, error codes
-│       ├── data/                 # in-memory tickets array
+│       ├── data/                 # legacy in-memory tickets array — no longer wired up
+│       ├── db.js                 # pg connection pool
 │       ├── errors/               # AppError + notFound/validation helpers
-│       ├── middleware/           # notFoundHandler, errorHandler
+│       ├── middleware/           # notFoundHandler, errorHandler (incl. Postgres 22P02 -> 400)
+│       ├── repositories/         # ticketRepository.js — SQL queries against Postgres
 │       ├── routes/               # health.routes.js, tickets.routes.js, index.js
-│       ├── services/             # ticketService.js — data access, no Express dependency
-│       └── utils/                # asyncHandler.js
+│       ├── scripts/              # seed.js — resets and reseeds dev data
+│       └── services/             # ticketService.js — business logic, no Express/SQL dependency
 └── web/
     └── src/
         ├── App.jsx               # BrowserRouter + Routes (react-router)
         ├── main.jsx               # React entrypoint
         ├── config.js              # API_BASE, read from VITE_API_BASE
         ├── lib/
-        │   └── api.js             # fetchTickets, fetchTicketById
+        │   └── api.js             # fetchTickets, fetchTicketById, fetchOpenTicketCount
         ├── components/            # TicketCard, TicketList, ErrorMessage
         └── pages/                 # TicketsPage, TicketDetailPage
 ```
 
 ## Getting Started
 
-There's no containerized setup for this project — it's Week 1 scope (in-memory data, no database), so everything runs directly with Node and npm.
+You'll need a running Postgres instance. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL` (and `PORT`/`CORS_ORIGIN` if you want non-defaults).
 
 Clone the repository, then from the **root** directory:
 
 ```bash
 npm install          # installs root devDependencies (concurrently)
 npm run install:all  # installs server/ and web/ dependencies
+cd server
+npm run migrate:up   # create the schema
+npm run seed         # load dev data (3 users, 3 tickets)
+cd ..
 npm run dev           # runs the API and the web app together, labelled "server"/"web"
 ```
 
@@ -69,13 +76,14 @@ The web app reads its configuration from `web/.env`:
 
 ## Testing
 
-With the server running (`npm run dev:server` or `npm run dev` from the root), run these smoke tests:
+With Postgres running and migrated/seeded, and the server running (`npm run dev:server` or `npm run dev` from the root), run these smoke tests:
 
 ```bash
-curl -s http://localhost:4000/api/health      # expect {"status":"ok"}
-curl -s http://localhost:4000/api/ready       # expect {"status":"ready","tickets":<count>}
-curl -s http://localhost:4000/api/tickets     # expect a JSON array of tickets
-curl -s http://localhost:4000/api/tickets/1   # expect a single ticket object (200), or {"error": "..."} (404)
+curl -s http://localhost:4000/api/health          # expect {"status":"ok"}
+curl -s http://localhost:4000/api/ready           # expect {"status":"ready","tickets":<count>}
+curl -s http://localhost:4000/api/tickets         # expect a JSON array of tickets
+curl -s http://localhost:4000/api/tickets/count   # expect {"count":<open ticket count>}
+curl -s http://localhost:4000/api/tickets/<uuid>  # expect a single ticket object (200), or {"error":"..."} (404)
 ```
 
 For the web app:
@@ -88,14 +96,14 @@ cd web && npm run lint
 
 Key concepts and decisions from building this project — useful as a checklist for technical interview prep:
 
-- [ ] Structuring an Express API in layers (`routes` → `services` → `data`), keeping route handlers thin
+- [ ] Structuring an Express API in layers (`routes` → `services` → `repositories`), keeping route handlers thin
 - [ ] Centralised error handling via a typed `AppError` plus `notFoundHandler`/`errorHandler` middleware, instead of ad-hoc try/catch in every route
-- [ ] Wrapping async route handlers (`asyncHandler`) so rejected promises are forwarded to Express's error-handling middleware
+- [ ] Migrating off in-memory data to Postgres: schema migrations (`node-pg-migrate`), a connection pool, and mapping driver-level errors (e.g. Postgres `22P02`) to HTTP status codes at the error-handling boundary
 - [ ] Environment-driven configuration: `dotenv` on the server, Vite's `import.meta.env` and `loadEnv` on the client
 - [ ] Trade-offs between a dev proxy (`vite.config.js` `server.proxy`) and an explicit `API_BASE` for talking to an API across environments
 - [ ] Client-side routing with `react-router` (`BrowserRouter`, `Routes`, `Route`, `Navigate`)
 - [ ] Separating presentational components (`components/`) from routed page components (`pages/`)
-- [ ] Writing a REST contract down as a spec before implementing it (see `specs/ticket-detail.md`) — status codes, JSON error shape, acceptance criteria
+- [ ] Writing a REST contract down as a spec before implementing it (see `specs/ticket-detail-view.md`) — status codes, JSON error shape, acceptance criteria
 - [ ] Orchestrating a two-app monorepo from a root `package.json` using `concurrently`
 - [ ] Writing smoke tests as plain `curl` checks against expected status codes and JSON shape
 
