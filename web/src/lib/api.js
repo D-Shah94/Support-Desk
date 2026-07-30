@@ -19,3 +19,13 @@ export async function fetchTicketById(id) {
   }
   return res.json()
 }
+
+export async function fetchOpenTicketCount() {
+  const res = await fetch(`${API_BASE}/api/tickets/count`)
+  if (!res.ok) {
+    const error = new Error(`Failed to fetch open ticket count: ${res.status}`)
+    error.status = res.status
+    throw error
+  }
+  return res.json()
+}
