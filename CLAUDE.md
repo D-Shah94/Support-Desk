@@ -28,7 +28,8 @@ Automated (run from `server/`; plain Node scripts, no test framework — manual/
 - `npm run boot` — loads the full module graph and builds the Express app without starting a listener or touching the database; catches bad imports/missing exports in under a second. Cheap sanity check to run before `smoke`/`smoke:auth`, especially after touching imports.
 - `npm run smoke:auth` — exercises register -> me -> login (plus 401 negative cases) against a fresh throwaway user; does not require a freshly seeded DB.
 - `npm run smoke` — exercises health/ready, then logs in as the seeded `alice@example.com` account and exercises tickets list/count/get-by-id, including a regression check that `GET /tickets` without a token returns 401 (not 500). Requires `npm run seed` to have been run.
-- Both print PASS/FAIL per check plus a final summary line, and exit non-zero if any check fails. Override the target host with `SMOKE_BASE_URL` (default `http://localhost:4000`).
+- `npm run smoke:local` — optional convenience wrapper (`npm run seed && npm run smoke`) for local dev only. It inherits `seed`'s destructive truncate of `users`/`tickets`, so only point it at a local DB — never a shared/staging target. Not a substitute for `boot` or `smoke:auth`.
+- Both `smoke`/`smoke:auth` print PASS/FAIL per check plus a final summary line, and exit non-zero if any check fails. Override the target host with `SMOKE_BASE_URL` (default `http://localhost:4000`).
 
 Manual curl reference (tickets require `Authorization: Bearer <token>`; errors are shaped `{"error":{"code":"...","message":"..."}}`):
 ```

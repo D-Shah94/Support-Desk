@@ -13,7 +13,8 @@
     "seed": "node src/scripts/seed.js",
     "boot": "node src/scripts/boot.js",
     "smoke": "node src/scripts/smoke.js",
-    "smoke:auth": "node src/scripts/smoke-auth.js"
+    "smoke:auth": "node src/scripts/smoke-auth.js",
+    "smoke:local": "npm run seed && npm run smoke"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

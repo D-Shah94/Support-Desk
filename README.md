@@ -88,6 +88,8 @@ npm run smoke       # health/ready, then tickets list/count/get-by-id as the see
 
 `smoke` requires Postgres to be running and migrated/seeded (`npm run migrate:up && npm run seed`) and the server to be running (`npm run dev:server` or `npm run dev` from the root); `smoke:auth` and `boot` don't need a seeded DB. Both smoke scripts print PASS/FAIL per check and exit non-zero on any failure; override the target host with `SMOKE_BASE_URL` (default `http://localhost:4000`).
 
+For local dev, `npm run smoke:local` chains `npm run seed && npm run smoke` as a convenience — since it inherits `seed`'s destructive truncate of `users`/`tickets`, only run it against a local DB, never a shared/staging one, and don't treat it as a substitute for `boot` or `smoke:auth`.
+
 Manual curl reference, now that tickets require a bearer token:
 
 ```bash
