@@ -5,11 +5,11 @@ A small full-stack application for browsing support tickets. It's two independen
 - **`server/`** — a Node/Express API that serves ticket data
 - **`web/`** — a React/Vite frontend that presents it
 
-Week 2 scope: ticket data is now backed by Postgres (migrated with `node-pg-migrate`); there's still no authentication layer yet.
+Week 2 scope: ticket data is now backed by Postgres (migrated with `node-pg-migrate`), and the API is now authenticated — JWT-based, with tickets scoped to whichever user is requesting them (visible only if they're the requester or assignee).
 
 ## Project Structure
 
-`server/` is a small layered Express API: HTTP concerns live in `routes/`, business logic lives in `services/` (plain functions, no Express or SQL dependency), and SQL/Postgres-specific data access lives in `repositories/`. Cross-cutting concerns — typed errors, error-handling middleware, env config, domain constants, the DB connection pool, and Postgres migrations — each get their own directory so route handlers stay thin.
+`server/` is a small layered Express API: HTTP concerns live in `routes/`, business logic lives in `services/` (plain functions, no Express or SQL dependency), and SQL/Postgres-specific data access lives in `repositories/`. Cross-cutting concerns — typed errors, error-handling middleware, env config, domain constants, the DB connection pool, and Postgres migrations — each get their own directory so route handlers stay thin. Auth-specific primitives (password hashing, JWT signing/verifying) live in their own `auth/` directory, separate from the `requireAuth` middleware that consumes them.
 
 `web/` is a Vite/React app: routed screens live in `pages/`, reusable presentational pieces live in `components/`, the API client lives in `lib/api.js`, and `config.js` centralises environment-driven configuration (currently just the API base URL).
 
@@ -17,20 +17,21 @@ Week 2 scope: ticket data is now backed by Postgres (migrated with `node-pg-migr
 support-desk/
 ├── package.json              # root scripts: install/run both apps together (concurrently)
 ├── server/
-│   ├── migrations/               # node-pg-migrate migrations (pgcrypto, users, tickets, updated_at trigger)
+│   ├── migrations/               # node-pg-migrate migrations (pgcrypto, users, tickets, updated_at trigger, last_login_at)
 │   └── src/
 │       ├── index.js              # entrypoint — starts the HTTP listener
 │       ├── app.js                # buildApp(): helmet, cors, json body parsing, routes, error handling
-│       ├── config/               # env-driven config (port, CORS origin, DATABASE_URL)
-│       ├── constants/            # ticket statuses, priorities, error codes
+│       ├── auth/                 # passwords.js (bcrypt hash/verify), tokens.js (sign/verify JWT access tokens)
+│       ├── config/               # env-driven config (port, CORS origin, DATABASE_URL, JWT_SECRET, ACCESS_TOKEN_TTL, BCRYPT_ROUNDS)
+│       ├── constants/            # ticket statuses, priorities, error codes, demo password
 │       ├── data/                 # legacy in-memory tickets array — no longer wired up
 │       ├── db.js                 # pg connection pool
-│       ├── errors/               # AppError + notFound/validation helpers
-│       ├── middleware/           # notFoundHandler, errorHandler (incl. Postgres 22P02 -> 400)
-│       ├── repositories/         # ticketRepository.js — SQL queries against Postgres
-│       ├── routes/               # health.routes.js, tickets.routes.js, index.js
-│       ├── scripts/              # seed.js — resets and reseeds dev data
-│       └── services/             # ticketService.js — business logic, no Express/SQL dependency
+│       ├── errors/               # AppError + notFound/validation/unauthenticated/conflict helpers
+│       ├── middleware/           # notFoundHandler, errorHandler (incl. Postgres 22P02 -> 400), requireAuth
+│       ├── repositories/         # ticketRepository.js (user-scoped queries), userRepository.js
+│       ├── routes/               # health.js, tickets.js (auth-gated), auth.js (register/login/me), index.js
+│       ├── scripts/              # seed.js, boot.js (module-load sanity check), smoke.js, smoke-auth.js
+│       └── services/             # ticketService.js, userService.js (register), authService.js (login, getCurrentUser)
 └── web/
     └── src/
         ├── App.jsx               # BrowserRouter + Routes (react-router)
@@ -44,7 +45,7 @@ support-desk/
 
 ## Getting Started
 
-You'll need a running Postgres instance. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL` (and `PORT`/`CORS_ORIGIN` if you want non-defaults).
+You'll need a running Postgres instance. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL` and `JWT_SECRET` (the server refuses to start without a `JWT_SECRET` — generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`, and never commit the real value). `ACCESS_TOKEN_TTL`, `BCRYPT_ROUNDS`, `PORT`, and `CORS_ORIGIN` all have sane defaults if left blank.
 
 Clone the repository, then from the **root** directory:
 
@@ -53,7 +54,7 @@ npm install          # installs root devDependencies (concurrently)
 npm run install:all  # installs server/ and web/ dependencies
 cd server
 npm run migrate:up   # create the schema
-npm run seed         # load dev data (3 users, 3 tickets)
+npm run seed         # load dev data (4 users, 3 tickets; all users' password is "password123")
 cd ..
 npm run dev           # runs the API and the web app together, labelled "server"/"web"
 ```
@@ -76,14 +77,30 @@ The web app reads its configuration from `web/.env`:
 
 ## Testing
 
-With Postgres running and migrated/seeded, and the server running (`npm run dev:server` or `npm run dev` from the root), run these smoke tests:
+There's no test framework — these are plain Node scripts run from `server/`, manual/dev-invoked only (not wired into CI):
 
 ```bash
-curl -s http://localhost:4000/api/health          # expect {"status":"ok"}
-curl -s http://localhost:4000/api/ready           # expect {"status":"ready","tickets":<count>}
-curl -s http://localhost:4000/api/tickets         # expect a JSON array of tickets
-curl -s http://localhost:4000/api/tickets/count   # expect {"count":<open ticket count>}
-curl -s http://localhost:4000/api/tickets/<uuid>  # expect a single ticket object (200), or {"error":"..."} (404)
+cd server
+npm run boot        # sanity check: does the module graph even load? no network/DB, runs in under a second
+npm run smoke:auth  # register -> me -> login, plus 401 negative cases, against a fresh throwaway user
+npm run smoke       # health/ready, then tickets list/count/get-by-id as the seeded alice@example.com user
+```
+
+`smoke` requires Postgres to be running and migrated/seeded (`npm run migrate:up && npm run seed`) and the server to be running (`npm run dev:server` or `npm run dev` from the root); `smoke:auth` and `boot` don't need a seeded DB. Both smoke scripts print PASS/FAIL per check and exit non-zero on any failure; override the target host with `SMOKE_BASE_URL` (default `http://localhost:4000`).
+
+Manual curl reference, now that tickets require a bearer token:
+
+```bash
+curl -s http://localhost:4000/api/health         # expect {"status":"ok"}
+curl -s http://localhost:4000/api/ready          # expect {"status":"ready","tickets":<count>}
+
+TOKEN=$(curl -s -X POST http://localhost:4000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.com","password":"password123"}' | jq -r .token)
+
+curl -s http://localhost:4000/api/tickets -H "Authorization: Bearer $TOKEN"        # expect a JSON array
+curl -s http://localhost:4000/api/tickets/count -H "Authorization: Bearer $TOKEN"  # expect {"count":<open ticket count>}
+curl -s http://localhost:4000/api/tickets                                          # expect 401 with no token
 ```
 
 For the web app:
@@ -105,7 +122,8 @@ Key concepts and decisions from building this project — useful as a checklist 
 - [ ] Separating presentational components (`components/`) from routed page components (`pages/`)
 - [ ] Writing a REST contract down as a spec before implementing it (see `specs/ticket-detail-view.md`) — status codes, JSON error shape, acceptance criteria
 - [ ] Orchestrating a two-app monorepo from a root `package.json` using `concurrently`
-- [ ] Writing smoke tests as plain `curl` checks against expected status codes and JSON shape
+- [ ] JWT-based auth: password hashing with bcrypt, signing/verifying short-lived access tokens, an anti-enumeration login check (constant-shape failure whether the account exists or the password's wrong), and scoping data queries to the authenticated user instead of trusting a client-supplied id
+- [ ] Writing smoke tests as small Node scripts instead of plain `curl` — a fast no-DB "does it even boot" check, an isolated auth-flow check, and a broader health/ready/tickets check, each with clear PASS/FAIL output
 
 ## Help
 
