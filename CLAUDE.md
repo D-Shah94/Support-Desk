@@ -33,7 +33,7 @@ curl -s http://localhost:4000/api/tickets/count  # expect {"count":<open ticket 
 ## Code conventions
 
 - Every API route returns JSON.
-- Errors are returned as `{ "error": "<message>" }` with the correct HTTP status code (400/404/500 etc.) — never a 200 with an error payload.
+- Errors are returned as `{ "error": { "code": "...", "message": "..." } }` with the correct HTTP status code (400/404/500 etc.) — never a 200 with an error payload.
 - The client calls the API via relative `/api/...` paths (proxied to the API in dev via `vite.config.js`), never a hardcoded host.
 - The client's fetch helper (`web/src/lib/api.js`) throws on a non-`ok` response — callers always get either resolved data or a thrown error, never a silently-successful error body.
 
@@ -52,6 +52,6 @@ curl -s http://localhost:4000/api/tickets/count  # expect {"count":<open ticket 
 
 ## Do not
 
-- No auth/authentication layer yet.
+- Auth is JWT-based (`server/src/auth/`, `server/src/middleware/requireAuth.js`) — don't introduce a second auth mechanism (sessions, cookies, OAuth) without discussion.
 - No unapproved dependencies — additions must be explicit and minimal (currently: `express`, `cors`, `helmet`, `pg`, `node-pg-migrate`, `dotenv` on the API; `react`, `react-dom`, `react-router` on the web).
 - Never commit `node_modules/` or secrets (`.env`, API keys) — already enforced by `.gitignore`.
