@@ -1,0 +1,38 @@
+import { AppError } from "../errors/AppError.js";
+import { hashPassword } from "../auth/passwords.js";
+import { signAccessToken } from "../auth/tokens.js";
+import * as userRepository from "../repositories/userRepository.js";
+
+export async function register({ email, name, password }) {
+  // 1: missing fields -> AppError.validation
+  // validate BEFORE hashing: hashPassword throws a plain Error, which becomes a 500.
+  // Checking here produces a clean 400.
+  if (!email || !name || !password) {
+    throw AppError.validation(`Email, name, and password are required`);
+  }
+
+  // 2: password too short -> AppError.validation
+  if (password.length < 8) {
+    throw AppError.validation(`Password must be at least 8 characters long`);
+  }
+
+  // 3. hash it
+  const passwordHash = await hashPassword(password);
+
+  try {
+    // 4: create user, sign token, return { user, token }
+    const user = await userRepository.create({ email, name, passwordHash });
+    const token = signAccessToken(user);
+
+    return { user, token };
+  } catch (err) {
+    // 5: right Postgres code -> AppError.conflict
+    if (err.code === "23505") {
+      // 23505 is a unique voliation for a "duplicate key" on users.email
+      throw AppError.conflict("Email is already registered.");
+    }
+
+    // 6: else rethrow
+    throw err; // anything else is a real fault - keep it propagating
+  }
+}
