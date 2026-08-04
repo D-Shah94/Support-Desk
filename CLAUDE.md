@@ -22,12 +22,26 @@ Small full-stack app for browsing support tickets: a Node/Express API serves tic
 - `npm run preview` — preview the build
 - `npm run lint` — eslint
 
-**Smoke tests** (server and Postgres must be running, DB seeded via `npm run seed`)
+**Smoke tests** (server and Postgres must be running via `npm start`/`npm run dev`; DB seeded via `npm run seed`)
+
+Automated (run from `server/`; plain Node scripts, no test framework — manual/dev-invoked only, not wired into CI/CD):
+- `npm run boot` — loads the full module graph and builds the Express app without starting a listener or touching the database; catches bad imports/missing exports in under a second. Cheap sanity check to run before `smoke`/`smoke:auth`, especially after touching imports.
+- `npm run smoke:auth` — exercises register -> me -> login (plus 401 negative cases) against a fresh throwaway user; does not require a freshly seeded DB.
+- `npm run smoke` — exercises health/ready, then logs in as the seeded `alice@example.com` account and exercises tickets list/count/get-by-id, including a regression check that `GET /tickets` without a token returns 401 (not 500). Requires `npm run seed` to have been run.
+- Both print PASS/FAIL per check plus a final summary line, and exit non-zero if any check fails. Override the target host with `SMOKE_BASE_URL` (default `http://localhost:4000`).
+
+Manual curl reference (tickets require `Authorization: Bearer <token>`; errors are shaped `{"error":{"code":"...","message":"..."}}`):
 ```
 curl -s http://localhost:4000/api/health         # expect {"status":"ok"}
 curl -s http://localhost:4000/api/ready          # expect {"status":"ready","tickets":<count>}
-curl -s http://localhost:4000/api/tickets        # expect JSON array of 3 tickets
-curl -s http://localhost:4000/api/tickets/count  # expect {"count":<open ticket count>}
+
+TOKEN=$(curl -s -X POST http://localhost:4000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.com","password":"password123"}' | jq -r .token)
+
+curl -s http://localhost:4000/api/tickets -H "Authorization: Bearer $TOKEN"        # expect JSON array
+curl -s http://localhost:4000/api/tickets/count -H "Authorization: Bearer $TOKEN"  # expect {"count":<open ticket count>}
+curl -s http://localhost:4000/api/tickets                                          # expect 401 with no token
 ```
 
 ## Code conventions
