@@ -1,0 +1,269 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 1280px;
+    height: 640px;
+    overflow: hidden;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    position: relative;
+    background: linear-gradient(135deg, #0f172a 0%, #142033 45%, #0b1220 100%);
+  }
+
+  /* soft ambient glows */
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.35;
+  }
+  .glow--a { width: 520px; height: 520px; left: -140px; top: -160px; background: #38bdf8; }
+  .glow--b { width: 460px; height: 460px; right: -120px; bottom: -180px; background: #7e14ff; opacity: 0.22; }
+
+  .topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #38bdf8, #7e14ff);
+  }
+
+  .content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 72px;
+  }
+
+  .left {
+    width: 62%;
+    padding-right: 24px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 34px;
+  }
+
+  .brand-mark {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-size: 26px;
+    font-weight: 700;
+    color: #7dd3fc;
+    letter-spacing: 0.5px;
+  }
+
+  h1 {
+    font-size: 66px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+  }
+
+  .subtitle {
+    margin-top: 18px;
+    font-size: 28px;
+    font-weight: 500;
+    color: #94a3b8;
+  }
+
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 40px;
+  }
+
+  .badge {
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  /* right side: mock ticket dashboard */
+  .right {
+    width: 38%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .panel {
+    width: 420px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot--red { background: #f87171; }
+  .dot--yellow { background: #fbbf24; }
+  .dot--green { background: #34d399; }
+
+  .panel-title {
+    margin-left: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+
+  .ticket-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 14px 14px;
+    margin-bottom: 12px;
+  }
+
+  .ticket-accent {
+    width: 5px;
+    height: 34px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .ticket-accent--open { background: #4ade80; }
+  .ticket-accent--pending { background: #facc15; }
+  .ticket-accent--closed { background: #94a3b8; }
+
+  .ticket-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ticket-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ticket-id {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+
+  .pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: capitalize;
+    white-space: nowrap;
+  }
+
+  .pill--open { background: #d1f0d1; color: #14532d; }
+  .pill--pending { background: #fdf0c0; color: #713f12; }
+  .pill--closed { background: #e0e0e0; color: #334155; }
+
+</style>
+</head>
+<body>
+  <div class="topbar"></div>
+  <div class="glow glow--a"></div>
+  <div class="glow glow--b"></div>
+
+  <div class="content">
+    <div class="left">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ticketGrad" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#7e14ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M6 18a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v4a4 4 0 0 0 0 8v4a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-4a4 4 0 0 0 0-8z" fill="url(#ticketGrad)"/>
+          <path d="M22 15v26" stroke="rgba(15,23,42,0.35)" stroke-width="2" stroke-dasharray="3 3"/>
+          <path d="M30 25l4 4-8 8" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div class="brand-name">SUPPORT DESK</div>
+      </div>
+
+      <h1>Support Desk</h1>
+      <div class="subtitle">Full-stack support ticket app</div>
+
+      <div class="badges">
+        <div class="badge">Node.js</div>
+        <div class="badge">Express</div>
+        <div class="badge">React</div>
+        <div class="badge">Vite</div>
+        <div class="badge">PostgreSQL</div>
+        <div class="badge">JWT Auth</div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="dot dot--red"></span>
+          <span class="dot dot--yellow"></span>
+          <span class="dot dot--green"></span>
+          <span class="panel-title">Tickets</span>
+        </div>
+
+        <div class="ticket-row">
+          <div class="ticket-accent ticket-accent--open"></div>
+          <div class="ticket-text">
+            <div class="ticket-title">Login page returns 500</div>
+            <div class="ticket-id">#a1b2c3 · Alice Nguyen</div>
+          </div>
+          <div class="pill pill--open">Open</div>
+        </div>
+
+        <div class="ticket-row">
+          <div class="ticket-accent ticket-accent--pending"></div>
+          <div class="ticket-text">
+            <div class="ticket-title">Cannot reset password</div>
+            <div class="ticket-id">#d4e5f6 · Bob Fraser</div>
+          </div>
+          <div class="pill pill--pending">Pending</div>
+        </div>
+
+        <div class="ticket-row">
+          <div class="ticket-accent ticket-accent--closed"></div>
+          <div class="ticket-text">
+            <div class="ticket-title">Add dark mode toggle</div>
+            <div class="ticket-id">#g7h8i9 · Carol Diaz</div>
+          </div>
+          <div class="pill pill--closed">Closed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
