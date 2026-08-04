@@ -10,7 +10,8 @@
     "migrate": "node-pg-migrate",
     "migrate:up": "node-pg-migrate up",
     "migrate:down": "node-pg-migrate down",
-    "seed": "node src/scripts/seed.js"
+    "seed": "node src/scripts/seed.js",
+    "boot": "node src/scripts/boot.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
