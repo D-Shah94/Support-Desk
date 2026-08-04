@@ -51,33 +51,25 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 34px;
+    gap: 20px;
+    margin-bottom: 28px;
   }
 
   .brand-mark {
-    width: 56px;
-    height: 56px;
+    width: 72px;
+    height: 72px;
     flex-shrink: 0;
   }
 
   .brand-name {
-    font-size: 26px;
-    font-weight: 700;
+    font-size: 46px;
+    font-weight: 800;
     color: #7dd3fc;
     letter-spacing: 0.5px;
   }
 
-  h1 {
-    font-size: 66px;
-    font-weight: 800;
-    color: #f8fafc;
-    letter-spacing: -1.5px;
-    line-height: 1.05;
-  }
-
   .subtitle {
-    margin-top: 18px;
+    margin-top: 4px;
     font-size: 28px;
     font-weight: 500;
     color: #94a3b8;
@@ -86,18 +78,19 @@
   .badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     margin-top: 40px;
   }
 
   .badge {
-    padding: 9px 20px;
+    padding: 8px 15px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.14);
     color: #e2e8f0;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
+    white-space: nowrap;
   }
 
   /* right side: mock ticket dashboard */
@@ -214,16 +207,15 @@
         <div class="brand-name">SUPPORT DESK</div>
       </div>
 
-      <h1>Support Desk</h1>
       <div class="subtitle">Full-stack support ticket app</div>
 
       <div class="badges">
+        <div class="badge">JavaScript</div>
         <div class="badge">Node.js</div>
-        <div class="badge">Express</div>
+        <div class="badge">Express.js</div>
         <div class="badge">React</div>
         <div class="badge">Vite</div>
         <div class="badge">PostgreSQL</div>
-        <div class="badge">JWT Auth</div>
       </div>
     </div>
 
