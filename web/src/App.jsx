@@ -1,27 +1,53 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import TicketsPage from "./pages/TicketsPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
 import { fetchOpenTicketCount } from "./lib/api.js";
+import { getToken, getUser, clearSession } from "./lib/auth.js";
 import "./App.css";
 
 function App() {
   const [count, setCount] = useState(null);
+  const [authed, setAuthed] = useState(() => Boolean(getToken()));
 
   useEffect(() => {
+    if (!authed) return;
     fetchOpenTicketCount()
       .then(({ count }) => setCount(count))
       .catch(() => {});
-  }, []);
+  }, [authed]);
+
+  function handleLogout() {
+    clearSession();
+    setAuthed(false);
+  }
 
   return (
     <BrowserRouter>
       <main>
-        <h1>Support Desk</h1>
+        <header className="app-header">
+          <h1>Support Desk</h1>
+          {authed && (
+            <button type="button" onClick={handleLogout}>
+              Log out ({getUser()?.name ?? getUser()?.email})
+            </button>
+          )}
+        </header>
         <Routes>
           <Route path="/" element={<Navigate to="/tickets" replace />} />
-          <Route path="/tickets" element={<TicketsPage />} />
+          <Route path="/login" element={<LoginPage onLogin={() => setAuthed(true)} />} />
+          <Route
+            path="/tickets"
+            element={
+              authed ? (
+                <TicketsPage onSessionExpired={handleLogout} />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
         </Routes>
-        {count != null && <footer>{count} open tickets</footer>}
+        {authed && count != null && <footer>{count} open tickets</footer>}
       </main>
     </BrowserRouter>
   );
