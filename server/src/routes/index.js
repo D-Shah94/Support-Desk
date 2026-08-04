@@ -1,8 +1,13 @@
 import { Router } from "express";
-import healthRoutes from "./health.routes.js";
-import ticketsRoutes from "./tickets.routes.js";
+import healthRouter from "./health.js";
+import ticketsRouter from "./tickets.js";
+import authRouter from "./auth.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 
-export const apiRouter = Router();
+export const router = Router();
 
-apiRouter.use("/", healthRoutes);
-apiRouter.use("/tickets", ticketsRoutes);
+router.use("/", healthRouter); // public: /health, /ready
+router.use("/auth", authRouter); // public by default; /me opts into requireAuth itself
+router.use("/tickets", requireAuth, ticketsRouter); // every /tickets/* route requires a valid bearer token
+
+export default router;

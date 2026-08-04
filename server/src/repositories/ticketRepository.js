@@ -12,36 +12,50 @@ const SELECT_TICKET = `
     LEFT JOIN users a on a.id = t.assignee_id
 `;
 
-// finalAll
-export async function findAll() {
+// A ticket is "visible" to a user iff they are its requester or its assignee.
+// Centralized here so every visibility-scoped query defines ownership the same way.
+function visibleTo(placeholder) {
+  return `(t.requester_id = ${placeholder} OR t.assignee_id = ${placeholder})`;
+}
+
+// findAllVisibleTo
+export async function findAllVisibleTo(userId) {
   const { rows } = await query(
     `${SELECT_TICKET}
+        WHERE ${visibleTo("$1")}
         ORDER BY
             CASE t.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
             t.created_at`,
+    [userId],
   );
   return rows;
 }
 
-// findById
-export async function findById(id) {
-  const { rows } = await query(`${SELECT_TICKET} WHERE T.id = $1`, [id]);
-  // Return the first ticket in the array, or undefined if it doesn't exist
-  return rows[0];
+// findByIdVisibleTo
+export async function findByIdVisibleTo(id, userId) {
+  const { rows } = await query(
+    `${SELECT_TICKET} WHERE t.id = $1 AND ${visibleTo("$2")}`,
+    [id, userId],
+  );
+  // Returns null both when the ticket doesn't exist and when it exists but isn't
+  // visible to userId — the two cases are indistinguishable by design.
+  return rows[0] || null;
 }
 
-// countByStatus***
-export async function countByStatus(status) {
+// countByStatusVisibleTo
+export async function countByStatusVisibleTo(status, userId) {
   const { rows } = await query(
-    `SELECT COUNT(*) FROM tickets WHERE status = $1`,
-    [status],
+    `SELECT COUNT(*) FROM tickets t WHERE t.status = $1 AND ${visibleTo("$2")}`,
+    [status, userId],
   );
   // PostgreSQL returns counts as strings (because counts can be massive).
   // We parse it into an integer for the frontend.
   return parseInt(rows[0].count, 10);
 }
 
-// countAll
+// Deliberately unscoped — the only caller is the /api/ready health check, which needs
+// a raw table count with no notion of a requesting user. Every other query in this file
+// is visibility-scoped; this is the one intentional exception, not an oversight.
 export async function countAll() {
   const { rows } = await query(`SELECT COUNT(*) FROM tickets`);
   return parseInt(rows[0].count, 10);
