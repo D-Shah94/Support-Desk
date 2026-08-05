@@ -54,3 +54,7 @@ export function fetchTicket(id, token) {
 export function fetchTicketCount(token) {
   return apiFetch('/api/tickets/count', { token })
 }
+
+export function createTicket(payload, token) {
+  return apiFetch('/api/tickets', { method: 'POST', body: payload, token })
+}

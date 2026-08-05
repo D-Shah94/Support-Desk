@@ -4,11 +4,13 @@ import { getToken } from '../lib/auth.js'
 import TicketList from '../components/TicketList.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import TicketDetailPage from './TicketDetailPage.jsx'
+import CreateTicketPage from './CreateTicketPage.jsx'
 
 function TicketsPage({ onSessionExpired }) {
   const [tickets, setTickets] = useState([])
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     fetchTickets(getToken())
@@ -21,6 +23,19 @@ function TicketsPage({ onSessionExpired }) {
       })
   }, [])
 
+  if (creating) {
+    return (
+      <CreateTicketPage
+        onCreated={(ticket) => {
+          setTickets((prev) => [ticket, ...prev])
+          setCreating(false)
+          setSelectedId(ticket.id)
+        }}
+        onCancel={() => setCreating(false)}
+      />
+    )
+  }
+
   if (selectedId != null) {
     return <TicketDetailPage id={selectedId} onBack={() => setSelectedId(null)} />
   }
@@ -29,7 +44,14 @@ function TicketsPage({ onSessionExpired }) {
     return <ErrorMessage message={error.message} />
   }
 
-  return <TicketList tickets={tickets} onSelect={setSelectedId} />
+  return (
+    <>
+      <button type="button" onClick={() => setCreating(true)}>
+        New ticket
+      </button>
+      <TicketList tickets={tickets} onSelect={setSelectedId} />
+    </>
+  )
 }
 
 export default TicketsPage
