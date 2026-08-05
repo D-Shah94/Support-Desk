@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { login } from '../lib/api.js'
 import { setSession } from '../lib/auth.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
@@ -52,6 +52,9 @@ function LoginPage({ onLogin }) {
       <button type="submit" disabled={submitting}>
         {submitting ? 'Logging in…' : 'Log in'}
       </button>
+      <p>
+        Don't have an account? <Link to="/register">Register</Link>
+      </p>
     </form>
   )
 }
