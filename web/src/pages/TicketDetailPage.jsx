@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchTicketById } from '../lib/api.js'
+import { fetchTicket } from '../lib/api.js'
+import { getToken } from '../lib/auth.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
 function TicketDetailPage({ id, onBack }) {
@@ -14,7 +15,7 @@ function TicketDetailPage({ id, onBack }) {
     setError(null)
     setTicket(null)
 
-    fetchTicketById(id)
+    fetchTicket(id, getToken())
       .then((data) => {
         if (!cancelled) setTicket(data)
       })

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchTickets } from '../lib/api.js'
+import { getToken } from '../lib/auth.js'
 import TicketList from '../components/TicketList.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import TicketDetailPage from './TicketDetailPage.jsx'
@@ -10,7 +11,7 @@ function TicketsPage({ onSessionExpired }) {
   const [selectedId, setSelectedId] = useState(null)
 
   useEffect(() => {
-    fetchTickets()
+    fetchTickets(getToken())
       .then(setTickets)
       .catch((err) => {
         // A 401 flips `authed` in the parent, which redirects to /login

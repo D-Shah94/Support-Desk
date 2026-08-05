@@ -1,42 +1,56 @@
 import { API_BASE } from '../config.js'
-import { getToken, clearSession } from './auth.js'
 
-async function apiFetch(path, label) {
-  const token = getToken()
-  const headers = token ? { Authorization: `Bearer ${token}` } : {}
-
-  const res = await fetch(`${API_BASE}${path}`, { headers })
-  if (!res.ok) {
-    if (res.status === 401) clearSession()
-    const error = new Error(`${label}: ${res.status}`)
-    error.status = res.status
-    throw error
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
   }
-  return res.json()
 }
 
-export async function login(email, password) {
-  const res = await fetch(`${API_BASE}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+function messageFrom(body, status) {
+  return body?.error?.message ?? `Request failed with status ${status}`
+}
+
+async function apiFetch(path, { method = 'GET', body, token } = {}) {
+  const headers = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+
+  const responseBody = await res.json().catch(() => null)
+
   if (!res.ok) {
-    const error = new Error('Invalid email or password')
-    error.status = res.status
-    throw error
+    throw new ApiError(res.status, messageFrom(responseBody, res.status))
   }
-  return res.json()
+  return responseBody
 }
 
-export function fetchTickets() {
-  return apiFetch('/api/tickets', 'Failed to fetch tickets')
+export function login(email, password) {
+  return apiFetch('/api/auth/login', { method: 'POST', body: { email, password } })
 }
 
-export function fetchTicketById(id) {
-  return apiFetch(`/api/tickets/${id}`, `Failed to fetch ticket ${id}`)
+export function register(email, name, password) {
+  return apiFetch('/api/auth/register', { method: 'POST', body: { email, name, password } })
 }
 
-export function fetchOpenTicketCount() {
-  return apiFetch('/api/tickets/count', 'Failed to fetch open ticket count')
+export function fetchCurrentUser(token) {
+  return apiFetch('/api/auth/me', { token })
+}
+
+export function fetchTickets(token) {
+  return apiFetch('/api/tickets', { token })
+}
+
+export function fetchTicket(id, token) {
+  return apiFetch(`/api/tickets/${id}`, { token })
+}
+
+export function fetchTicketCount(token) {
+  return apiFetch('/api/tickets/count', { token })
 }

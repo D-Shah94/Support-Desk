@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import TicketsPage from "./pages/TicketsPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
-import { fetchOpenTicketCount } from "./lib/api.js";
+import { fetchTicketCount } from "./lib/api.js";
 import { getToken, getUser, clearSession } from "./lib/auth.js";
 import "./App.css";
 
@@ -12,7 +12,7 @@ function App() {
 
   useEffect(() => {
     if (!authed) return;
-    fetchOpenTicketCount()
+    fetchTicketCount(getToken())
       .then(({ count }) => setCount(count))
       .catch(() => {});
   }, [authed]);
