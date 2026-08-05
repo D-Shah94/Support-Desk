@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchTicket } from '../lib/api.js'
-import { getToken } from '../lib/auth.js'
+import { fetchTicket, updateTicket } from '../lib/api.js'
+import { getToken, getUser } from '../lib/auth.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
 function TicketDetailPage({ id, onBack }) {
@@ -8,11 +8,14 @@ function TicketDetailPage({ id, onBack }) {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [retryCount, setRetryCount] = useState(0)
+  const [actionError, setActionError] = useState(null)
+  const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError(null)
+    setActionError(null)
     setTicket(null)
 
     fetchTicket(id, getToken())
@@ -30,6 +33,19 @@ function TicketDetailPage({ id, onBack }) {
       cancelled = true
     }
   }, [id, retryCount])
+
+  async function applyUpdate(patch) {
+    setUpdating(true)
+    setActionError(null)
+    try {
+      const updated = await updateTicket(id, patch, getToken())
+      setTicket(updated)
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setUpdating(false)
+    }
+  }
 
   if (loading) return <p>Loading ticket…</p>
 
@@ -72,6 +88,35 @@ function TicketDetailPage({ id, onBack }) {
       </p>
       <p className="ticket-card__requester">{ticket.requester}</p>
       <p className="ticket-card__description">{ticket.description}</p>
+      <label>
+        Status
+        <select
+          value={ticket.status}
+          onChange={(event) => applyUpdate({ status: event.target.value })}
+          disabled={updating}
+        >
+          <option value="open">Open</option>
+          <option value="pending">Pending</option>
+          <option value="closed">Closed</option>
+        </select>
+      </label>
+      <p>
+        <button
+          type="button"
+          onClick={() => applyUpdate({ assigneeId: getUser()?.id })}
+          disabled={updating}
+        >
+          Assign to me
+        </button>
+        <button
+          type="button"
+          onClick={() => applyUpdate({ assigneeId: null })}
+          disabled={updating}
+        >
+          Unassign
+        </button>
+      </p>
+      {actionError && <ErrorMessage message={actionError} />}
     </article>
   )
 }

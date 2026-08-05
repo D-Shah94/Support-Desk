@@ -58,3 +58,7 @@ export function fetchTicketCount(token) {
 export function createTicket(payload, token) {
   return apiFetch('/api/tickets', { method: 'POST', body: payload, token })
 }
+
+export function updateTicket(id, patch, token) {
+  return apiFetch(`/api/tickets/${id}`, { method: 'PATCH', body: patch, token })
+}
