@@ -111,6 +111,31 @@ For the web app:
 cd web && npm run lint
 ```
 
+## Troubleshooting
+
+**`Error: listen EADDRINUSE: address already in use :::4000`** — a previous `npm run dev` (or `dev:server`) process is still running and holding port 4000, usually left over from a terminal that was closed instead of stopped cleanly. Find and stop it:
+
+```powershell
+# PowerShell
+Get-NetTCPConnection -LocalPort 4000 | Select-Object OwningProcess
+Stop-Process -Id <OwningProcess> -Force
+```
+
+```bash
+# macOS/Linux
+lsof -i :4000
+kill <PID>
+```
+
+Then re-run `npm run dev`.
+
+**`npm error code EALLOWSCRIPTS` on `npm run install:all`** — this project's dependencies (`pg`, `node-pg-migrate`, `express`, `cors`, `helmet`, `dotenv`, `react`, `react-dom`, `react-router`, `concurrently`) have no install-time scripts, so this isn't a project issue. It happens when your global npm config (e.g. an `allow-scripts` entry in `~/.npmrc`, often set for an unrelated global CLI tool) leaks into the nested `npm install` as an inherited environment variable, which npm then blocks for project-scoped installs. Work around it by running the two installs directly instead of through `npm run`:
+
+```bash
+npm install --prefix server
+npm install --prefix web
+```
+
 ## What I've Learned
 
 Key concepts and decisions from building this project — useful as a checklist for technical interview prep:
