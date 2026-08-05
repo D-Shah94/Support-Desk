@@ -3,6 +3,7 @@ import {
   listTicketsFor,
   countOpenTicketsFor,
   getTicketByIdFor,
+  createTicketFor,
 } from "../services/ticketService.js";
 
 const router = Router();
@@ -10,6 +11,14 @@ const router = Router();
 router.get("/", async (req, res, next) => {
   try {
     res.json(await listTicketsFor(req.user.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/", async (req, res, next) => {
+  try {
+    res.status(201).json(await createTicketFor(req.user.id, req.body));
   } catch (err) {
     next(err);
   }

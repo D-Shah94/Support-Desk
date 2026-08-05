@@ -60,3 +60,13 @@ export async function countAll() {
   const { rows } = await query(`SELECT COUNT(*) FROM tickets`);
   return parseInt(rows[0].count, 10);
 }
+
+export async function create({ subject, description, priority, requesterId }) {
+  const { rows } = await query(
+    `INSERT INTO tickets (subject, description, priority, requester_id)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    [subject, description, priority, requesterId],
+  );
+  return findByIdVisibleTo(rows[0].id, requesterId);
+}
