@@ -1,6 +1,6 @@
 import * as ticketRepository from "../repositories/ticketRepository.js";
 import { AppError } from "../errors/AppError.js";
-import { TICKET_PRIORITIES } from "../constants/index.js";
+import { TICKET_STATUSES, TICKET_PRIORITIES } from "../constants/index.js";
 
 export async function listTicketsFor(userId) {
   return ticketRepository.findAllVisibleTo(userId);
@@ -39,4 +39,29 @@ export async function createTicketFor(requesterId, { subject, description, prior
     priority: priority ?? "medium",
     requesterId,
   });
+}
+
+export async function updateTicketFor(id, userId, { status, assigneeId }) {
+  if (status === undefined && assigneeId === undefined) {
+    throw AppError.validation("Provide at least one of status or assigneeId to update");
+  }
+  if (status !== undefined && !TICKET_STATUSES.includes(status)) {
+    throw AppError.validation(`Status must be one of: ${TICKET_STATUSES.join(", ")}`);
+  }
+
+  let ticket;
+  try {
+    ticket = await ticketRepository.updateVisibleTo(id, userId, { status, assigneeId });
+  } catch (err) {
+    if (err.code === "23503") {
+      throw AppError.validation("assignee not found");
+    }
+    throw err;
+  }
+
+  if (!ticket) {
+    throw AppError.notFound(`Ticket ${id} not found`);
+  }
+
+  return ticket;
 }

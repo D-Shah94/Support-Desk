@@ -4,6 +4,7 @@ import {
   countOpenTicketsFor,
   getTicketByIdFor,
   createTicketFor,
+  updateTicketFor,
 } from "../services/ticketService.js";
 
 const router = Router();
@@ -37,6 +38,14 @@ router.get("/count", async (req, res, next) => {
 router.get("/:id", async (req, res, next) => {
   try {
     res.json(await getTicketByIdFor(req.params.id, req.user.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/:id", async (req, res, next) => {
+  try {
+    res.json(await updateTicketFor(req.params.id, req.user.id, req.body));
   } catch (err) {
     next(err);
   }

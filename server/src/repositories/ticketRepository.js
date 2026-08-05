@@ -70,3 +70,35 @@ export async function create({ subject, description, priority, requesterId }) {
   );
   return findByIdVisibleTo(rows[0].id, requesterId);
 }
+
+// Updates whichever of status/assigneeId is provided, scoped by the same visibility rule
+// as every read. Returns null if the id doesn't exist or isn't visible to userId — the two
+// cases are indistinguishable by design, same as findByIdVisibleTo.
+export async function updateVisibleTo(id, userId, { status, assigneeId }) {
+  const sets = [];
+  const values = [];
+  let i = 1;
+
+  if (status !== undefined) {
+    sets.push(`status = $${i++}`);
+    values.push(status);
+  }
+  if (assigneeId !== undefined) {
+    sets.push(`assignee_id = $${i++}`);
+    values.push(assigneeId);
+  }
+
+  values.push(id, userId);
+  const idPlaceholder = `$${i++}`;
+  const userPlaceholder = `$${i}`;
+
+  const { rows } = await query(
+    `UPDATE tickets t SET ${sets.join(", ")}
+        WHERE t.id = ${idPlaceholder} AND ${visibleTo(userPlaceholder)}
+        RETURNING t.id`,
+    values,
+  );
+
+  if (!rows[0]) return null;
+  return findByIdVisibleTo(id, userId);
+}
