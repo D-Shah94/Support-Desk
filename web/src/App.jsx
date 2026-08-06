@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import TicketsPage from "./pages/TicketsPage.jsx";
-import LoginPage from "./pages/LoginPage.jsx";
+import { LoginForm } from "./auth/LoginForm.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import { fetchTicketCount } from "./lib/api.js";
 import { useAuth } from "./auth/authContext.js";
@@ -39,8 +39,14 @@ function App() {
         </header>
         <Routes>
           <Route path="/" element={<Navigate to="/tickets" replace />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/login"
+            element={token ? <Navigate to="/tickets" replace /> : <LoginForm />}
+          />
+          <Route
+            path="/register"
+            element={token ? <Navigate to="/tickets" replace /> : <RegisterPage />}
+          />
           <Route
             path="/tickets"
             element={
