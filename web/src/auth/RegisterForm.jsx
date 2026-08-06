@@ -1,24 +1,20 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { useAuth } from '../auth/authContext.js'
-import ErrorMessage from '../components/ErrorMessage.jsx'
+import { useAuth } from './authContext.js'
 
-function RegisterPage() {
+export function RegisterForm({ onSwitchToLogin }) {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const { signUp } = useAuth()
-  const navigate = useNavigate()
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setSubmitting(true)
     setError(null)
+    setSubmitting(true)
     try {
       await signUp(email, name, password)
-      navigate('/tickets', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -34,6 +30,7 @@ function RegisterPage() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          autoComplete="email"
           autoFocus
           required
         />
@@ -44,6 +41,7 @@ function RegisterPage() {
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
+          autoComplete="name"
           required
         />
       </label>
@@ -53,19 +51,21 @@ function RegisterPage() {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          autoComplete="new-password"
           minLength={8}
           required
         />
       </label>
-      {error && <ErrorMessage message={error} />}
+      {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={submitting}>
         {submitting ? 'Creating account…' : 'Create account'}
       </button>
       <p>
-        Already have an account? <Link to="/login">Log in</Link>
+        Already have an account?{' '}
+        <button type="button" onClick={onSwitchToLogin}>
+          Log in
+        </button>
       </p>
     </form>
   )
 }
-
-export default RegisterPage

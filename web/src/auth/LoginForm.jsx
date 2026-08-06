@@ -1,13 +1,18 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from './authContext.js'
+import { RegisterForm } from './RegisterForm.jsx'
 
 export function LoginForm() {
+  const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const { signIn } = useAuth()
+
+  if (mode === 'register') {
+    return <RegisterForm onSwitchToLogin={() => setMode('login')} />
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -53,7 +58,10 @@ export function LoginForm() {
         Demo: alice@example.com or dev@supportdesk.local, password password123
       </p>
       <p>
-        Don't have an account? <Link to="/register">Register</Link>
+        Don't have an account?{' '}
+        <button type="button" onClick={() => setMode('register')}>
+          Register
+        </button>
       </p>
     </form>
   )
