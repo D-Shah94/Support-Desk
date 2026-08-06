@@ -9,7 +9,9 @@ export class ApiError extends Error {
 }
 
 function messageFrom(body, status) {
-  return body?.error?.message ?? `Request failed with status ${status}`
+  if (typeof body?.error === 'string') return body.error
+  if (typeof body?.error?.message === 'string') return body.error.message
+  return `Request failed (${status})`
 }
 
 async function apiFetch(path, { method = 'GET', body, token } = {}) {
@@ -23,12 +25,20 @@ async function apiFetch(path, { method = 'GET', body, token } = {}) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 
-  const responseBody = await res.json().catch(() => null)
+  const text = await res.text()
+  let data = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new ApiError(res.status, `Received an unparseable response (${res.status})`)
+    }
+  }
 
   if (!res.ok) {
-    throw new ApiError(res.status, messageFrom(responseBody, res.status))
+    throw new ApiError(res.status, messageFrom(data, res.status))
   }
-  return responseBody
+  return data
 }
 
 export function login(email, password) {
