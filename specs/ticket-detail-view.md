@@ -1,68 +1,92 @@
-# Brief: Add a Ticket Detail View (consuming `GET /api/tickets/:id`)
+# Ticket Detail View
 
-## Goal
-Surface the existing `GET /api/tickets/:id` endpoint in the React app by adding a
-**ticket detail view** — a screen that fetches a single ticket by its id and renders it,
-handling the loading, not-found (`404`), and error states cleanly.
+**Status: implemented**, and now materially different from the original brief
+below this line's history — this document has been updated to describe what's
+actually built, not what was originally proposed.
 
-Work in small, reviewable commits. The app should start and existing views should keep
-working after every commit. Follow `CLAUDE.md` conventions if present, and reuse the app's
-existing data-fetching and component patterns — do not introduce a new state library or
-fetch wrapper unless one is already in use.
+## Summary
 
----
+A screen that shows one ticket's full detail, lets the signed-in user edit its
+status/priority/assignee, and reports those edits back to the list so it never
+goes stale. Originally scoped as read-only; editing was added afterward.
 
-## Scope
+## Architecture
 
-### 1. Routing
-- Add a route for a single ticket, e.g. `/tickets/:id`.
-- The list view's ticket rows/cards should link to this route (pass the ticket `id`).
-- If the app has no router yet, add one consistent with the stack (e.g. React Router) and
-  note that decision in the commit.
+- **No router.** The whole app dropped `react-router` — `App.jsx` renders
+  exactly one of loading / `LoginForm` / the signed-in app, with no URL-based
+  navigation anywhere. There is no `/tickets/:id` route, and none is planned
+  unless real deep-linking becomes a concrete need.
+- **State-based navigation instead:** `TicketsPage.jsx` holds a `selectedId`
+  local state value. Clicking a ticket in `TicketList` calls `onSelect(id)`,
+  which swaps the list out for `<TicketDetailPage id={selectedId} .../>` in
+  place. "Back to tickets" just clears `selectedId` — no history, no reload.
+- **Auth-gated throughout:** every request carries a bearer token from
+  `useAuth()`. A `401` (expired/invalid token) triggers `onSessionExpired`
+  (signs the user out), rather than being shown as a local error — added after
+  discovering the original view had no way to recover once a token expired.
 
-### 2. Data fetching
-- On mount (and whenever the `id` param changes), fetch `GET /api/tickets/:id`.
-- Read the `id` from the route params, not from props hard-coded upstream.
-- Reuse the existing fetch/axios/query approach already in the codebase.
+## Data fetching
 
-### 3. States to handle
-- **Loading** — show a lightweight loading indicator while the request is in flight.
-- **Success (`200`)** — render the ticket fields (title, description, status, id, and any
-  others the API returns).
-- **Not found (`404`)** — show a clear "Ticket not found" message, not a crash or a blank
-  screen. (Recall `GET /api/tickets/999` returns `404`.)
-- **Error (network / `5xx`)** — show a generic error message with a way to retry.
+`GET /api/tickets/:id` via `fetchTicket(id, token)` (`web/src/lib/api.js`),
+triggered by an effect in `TicketDetailPage.jsx` keyed on `[id, retryCount,
+token]`, guarded with a `cancelled` flag to avoid setting state after unmount.
 
-### 4. Navigation
-- Provide a "back to list" affordance so the detail view isn't a dead end.
+## States handled
 
----
+- **Loading** — `"Loading ticket…"`.
+- **Success (200)** — full ticket rendered, including editable Status,
+  Priority, and Assignee controls.
+- **Not found (404)** — `"Ticket not found."` plus a back-to-list button.
+- **Unauthorized (401)** — signs the user out via `onSessionExpired` instead
+  of rendering an error (access tokens expire after 15 minutes with no
+  refresh mechanism; this state didn't exist in the original brief).
+- **Other errors (network/5xx)** — generic message with a Retry button, plus
+  a back-to-list button.
 
-## Commit checkpoints
-- **Commit 1** — Route + navigation: add `/tickets/:id`, link list rows to it, render a
-  placeholder detail component.
-- **Commit 2** — Fetch + success state: load the ticket by id and render its fields.
-- **Commit 3** — Loading / `404` / error states.
+## Editing (beyond the original read-only scope)
 
-Use concise, conventional commit messages, e.g.
-`feat(ui): add ticket detail route`, `feat(ui): fetch and render single ticket`.
+- **Status** — `open`/`pending`/`closed` dropdown → `PATCH /api/tickets/:id`.
+- **Priority** — `low`/`medium`/`high` dropdown → `PATCH /api/tickets/:id`
+  (added after the view first shipped read-only).
+- **Assignee** — "Assign to me" / "Unassign" buttons → `PATCH
+  /api/tickets/:id` with `assigneeId` set to the current user or `null`.
+- Every successful edit calls `onUpdate(updatedTicket)`, which the parent
+  `TicketsPage` uses to merge the change into its list (so the `TicketCard`
+  reflects it immediately) and to refresh the header's open-ticket count via
+  `onTicketsChanged` — neither requires a page reload.
 
----
+## Navigation
 
-## Acceptance check (with the app running)
-1. Clicking a ticket in the list navigates to `/tickets/:id` and shows that ticket's details.
-2. Navigating directly to a valid id (e.g. `/tickets/2`) loads and renders correctly.
-3. An unknown id (e.g. `/tickets/999`) shows the "not found" message, not an error/blank page.
-4. A brief loading state is visible before data arrives.
-5. "Back to list" returns to the ticket list.
+"Back to tickets" clears local component state (`onBack`); there is no
+URL or browser history involved.
 
-Note the manual verification steps in the final commit or PR description.
+## API contract (actual)
 
----
+`GET /api/tickets/:id`
+- `200`: ticket object — `id`, `subject`, `description`, `status`,
+  `priority`, `created_at`, `updated_at`, `requester` (email),
+  `requester_name`, `assignee` (email or `null`), `assignee_name` (or
+  `null`).
+- `404`: `{ "error": { "code": "NOT_FOUND", "message": "Ticket <id> not found" } }`
+- `401`: `{ "error": { "code": "UNAUTHENTICATED", "message": "..." } }` if no
+  token, an invalid token, or an expired token.
 
-## Decisions to confirm before starting
-- **Router**: does the app already use React Router (or another router), or does one need
-  adding?
-- **Data fetching**: plain `fetch`, `axios`, React Query / SWR, or a custom hook — match
-  whatever exists.
-- **Field set**: which fields does `GET /api/tickets/:id` actually return? Render those.
+`PATCH /api/tickets/:id`
+- Body: any of `{ status, priority, assigneeId }` — at least one required.
+- `200`: the updated ticket object, same shape as the `GET` response.
+- `400 VALIDATION`: an invalid `status`/`priority` value, an unknown
+  `assigneeId`, or none of the three fields provided.
+- `404`: ticket doesn't exist or isn't visible to the requester (requester or
+  assignee only — the two cases are indistinguishable by design).
+
+Note: `created_at`, `updated_at`, `requester_name`, and `assignee_name` are
+returned by the API but not currently rendered anywhere in the UI — available
+for a future revision of this view if needed.
+
+## Out of scope (still, today)
+
+- Pagination, search, or filtering on the ticket list.
+- Assigning to anyone other than "me" or "nobody" — no picking a specific
+  teammate from a list.
+- A real `/tickets/:id` route — deliberately dropped along with the rest of
+  the app's router usage (see "Architecture" above).
