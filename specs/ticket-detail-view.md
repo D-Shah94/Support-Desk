@@ -36,12 +36,13 @@ token]`, guarded with a `cancelled` flag to avoid setting state after unmount.
 - **Loading** — `"Loading ticket…"`.
 - **Success (200)** — full ticket rendered, including editable Status,
   Priority, and Assignee controls.
-- **Not found (404)** — `"Ticket not found."` plus a back-to-list button.
+- **Not found (404)** — the server's own message (e.g. `"Ticket <id> not
+  found"`) plus a back-to-list button.
 - **Unauthorized (401)** — signs the user out via `onSessionExpired` instead
   of rendering an error (access tokens expire after 15 minutes with no
   refresh mechanism; this state didn't exist in the original brief).
-- **Other errors (network/5xx)** — generic message with a Retry button, plus
-  a back-to-list button.
+- **Other errors (network/5xx)** — the server's message with a Retry button,
+  plus a back-to-list button.
 
 ## Editing (beyond the original read-only scope)
 
@@ -79,9 +80,10 @@ URL or browser history involved.
 - `404`: ticket doesn't exist or isn't visible to the requester (requester or
   assignee only — the two cases are indistinguishable by design).
 
-Note: `created_at`, `updated_at`, `requester_name`, and `assignee_name` are
-returned by the API but not currently rendered anywhere in the UI — available
-for a future revision of this view if needed.
+Note: `assignee_name` is rendered on the detail view ("Assigned to: ..."),
+falling back to `assignee`, then `"Unassigned"`. `created_at`, `updated_at`,
+and `requester_name` are still returned by the API but not currently
+rendered anywhere in the UI — available for a future revision if needed.
 
 ## Out of scope (still, today)
 
