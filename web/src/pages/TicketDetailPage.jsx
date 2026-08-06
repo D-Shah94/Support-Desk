@@ -3,7 +3,7 @@ import { fetchTicket, updateTicket } from '../lib/api.js'
 import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
-function TicketDetailPage({ id, onBack }) {
+function TicketDetailPage({ id, onBack, onUpdate }) {
   const [ticket, setTicket] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -41,6 +41,7 @@ function TicketDetailPage({ id, onBack }) {
     try {
       const updated = await updateTicket(id, patch, token)
       setTicket(updated)
+      onUpdate?.(updated)
     } catch (err) {
       setActionError(err.message)
     } finally {

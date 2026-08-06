@@ -38,7 +38,15 @@ function TicketsPage({ onSessionExpired }) {
   }
 
   if (selectedId != null) {
-    return <TicketDetailPage id={selectedId} onBack={() => setSelectedId(null)} />
+    return (
+      <TicketDetailPage
+        id={selectedId}
+        onBack={() => setSelectedId(null)}
+        onUpdate={(updated) =>
+          setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+        }
+      />
+    )
   }
 
   if (error) {
