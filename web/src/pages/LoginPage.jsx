@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { login } from '../lib/api.js'
-import { setSession } from '../lib/auth.js'
+import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
-function LoginPage({ onLogin }) {
+function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const { signIn } = useAuth()
   const navigate = useNavigate()
 
   async function handleSubmit(event) {
@@ -16,9 +16,7 @@ function LoginPage({ onLogin }) {
     setSubmitting(true)
     setError(null)
     try {
-      const { user, token } = await login(email, password)
-      setSession({ user, token })
-      onLogin?.()
+      await signIn(email, password)
       navigate('/tickets', { replace: true })
     } catch (err) {
       setError(err.message)

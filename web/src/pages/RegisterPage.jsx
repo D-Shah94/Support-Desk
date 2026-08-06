@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { register } from '../lib/api.js'
-import { setSession } from '../lib/auth.js'
+import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
-function RegisterPage({ onRegister }) {
+function RegisterPage() {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const { signUp } = useAuth()
   const navigate = useNavigate()
 
   async function handleSubmit(event) {
@@ -17,9 +17,7 @@ function RegisterPage({ onRegister }) {
     setSubmitting(true)
     setError(null)
     try {
-      const { user, token } = await register(email, name, password)
-      setSession({ user, token })
-      onRegister?.()
+      await signUp(email, name, password)
       navigate('/tickets', { replace: true })
     } catch (err) {
       setError(err.message)
