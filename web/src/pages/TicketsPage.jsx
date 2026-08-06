@@ -11,6 +11,7 @@ const RETURNING_MESSAGE_MS = 1500
 
 function TicketsPage({ onSessionExpired, onTicketsChanged }) {
   const [tickets, setTickets] = useState([])
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [creating, setCreating] = useState(false)
@@ -21,6 +22,7 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
   const { token, user } = useAuth()
 
   useEffect(() => {
+    setLoading(true)
     fetchTickets(token)
       .then(setTickets)
       .catch((err) => {
@@ -29,6 +31,7 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
         if (err.status === 401) onSessionExpired?.()
         else setError(err)
       })
+      .finally(() => setLoading(false))
   }, [token])
 
   // Once a self-triggered edit removes the viewer's own visibility (e.g.
@@ -67,7 +70,7 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
 
   if (selectedId != null) {
     if (returnStage === 'message') {
-      return <p>Returning to tickets list…</p>
+      return <p role="status">Returning to tickets list…</p>
     }
     return (
       <TicketDetailPage
@@ -86,6 +89,10 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
         onSessionExpired={onSessionExpired}
       />
     )
+  }
+
+  if (loading) {
+    return <p role="status">Loading tickets…</p>
   }
 
   if (error) {

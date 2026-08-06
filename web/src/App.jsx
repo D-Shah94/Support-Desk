@@ -25,7 +25,7 @@ function App() {
   // will actually return data; that's enforced entirely server-side by
   // requireAuth and per-user scoped queries, regardless of what's on screen here.
   if (loading) {
-    return <p>Loading…</p>;
+    return <p role="status">Loading…</p>;
   }
 
   if (!user) {

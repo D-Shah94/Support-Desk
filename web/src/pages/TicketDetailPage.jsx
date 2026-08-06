@@ -53,13 +53,13 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
     }
   }
 
-  if (loading) return <p>Loading ticket…</p>
+  if (loading) return <p role="status">Loading ticket…</p>
 
   if (error) {
     if (error.status === 404) {
       return (
         <div>
-          <ErrorMessage message="Ticket not found." />
+          <ErrorMessage message={error.message} />
           <button type="button" onClick={onBack}>
             &larr; Back to tickets
           </button>
@@ -69,7 +69,7 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
     return (
       <div>
         <ErrorMessage
-          message="Something went wrong loading this ticket."
+          message={error.message}
           onRetry={() => setRetryCount((n) => n + 1)}
         />
         <button type="button" onClick={onBack}>
