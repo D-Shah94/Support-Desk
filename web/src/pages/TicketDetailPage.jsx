@@ -102,6 +102,18 @@ function TicketDetailPage({ id, onBack, onUpdate }) {
           <option value="closed">Closed</option>
         </select>
       </label>
+      <label>
+        Priority
+        <select
+          value={ticket.priority}
+          onChange={(event) => applyUpdate({ priority: event.target.value })}
+          disabled={updating}
+        >
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
       <p>
         <button
           type="button"

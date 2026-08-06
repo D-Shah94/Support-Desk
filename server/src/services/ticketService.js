@@ -41,17 +41,20 @@ export async function createTicketFor(requesterId, { subject, description, prior
   });
 }
 
-export async function updateTicketFor(id, userId, { status, assigneeId }) {
-  if (status === undefined && assigneeId === undefined) {
-    throw AppError.validation("Provide at least one of status or assigneeId to update");
+export async function updateTicketFor(id, userId, { status, assigneeId, priority }) {
+  if (status === undefined && assigneeId === undefined && priority === undefined) {
+    throw AppError.validation("Provide at least one of status, assigneeId, or priority to update");
   }
   if (status !== undefined && !TICKET_STATUSES.includes(status)) {
     throw AppError.validation(`Status must be one of: ${TICKET_STATUSES.join(", ")}`);
   }
+  if (priority !== undefined && !TICKET_PRIORITIES.includes(priority)) {
+    throw AppError.validation(`Priority must be one of: ${TICKET_PRIORITIES.join(", ")}`);
+  }
 
   let ticket;
   try {
-    ticket = await ticketRepository.updateVisibleTo(id, userId, { status, assigneeId });
+    ticket = await ticketRepository.updateVisibleTo(id, userId, { status, assigneeId, priority });
   } catch (err) {
     if (err.code === "23503") {
       throw AppError.validation("assignee not found");
