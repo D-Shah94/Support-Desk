@@ -1,17 +1,17 @@
 # Support Desk
 
-A small full-stack application for browsing support tickets. It's two independent applications in one repo, with no code shared between them:
+A small full-stack application for browsing, creating, and updating support tickets. It's two independent applications in one repo, with no code shared between them:
 
-- **`server/`** — a Node/Express API that serves ticket data
-- **`web/`** — a React/Vite frontend that presents it
+- **`server/`** — a Node/Express + Postgres API (migrated with `node-pg-migrate`), with JWT-based auth scoping every ticket to whichever user is requesting it (visible only if they're the requester or assignee)
+- **`web/`** — a React/Vite frontend that signs in against that API and lets a user browse their tickets, open one to edit its status/priority/assignee, and create new ones
 
-Week 2 scope: ticket data is now backed by Postgres (migrated with `node-pg-migrate`), and the API is now authenticated — JWT-based, with tickets scoped to whichever user is requesting them (visible only if they're the requester or assignee).
+The client has no router: `web/src/App.jsx` renders exactly one of three states (loading / a login-or-register form / the signed-in app) based on session state from a small `AuthProvider`/`useAuth()` context, and ticket list/detail/create navigation inside the app is handled by local component state rather than URL changes.
 
 ## Project Structure
 
 `server/` is a small layered Express API: HTTP concerns live in `routes/`, business logic lives in `services/` (plain functions, no Express or SQL dependency), and SQL/Postgres-specific data access lives in `repositories/`. Cross-cutting concerns — typed errors, error-handling middleware, env config, domain constants, the DB connection pool, and Postgres migrations — each get their own directory so route handlers stay thin. Auth-specific primitives (password hashing, JWT signing/verifying) live in their own `auth/` directory, separate from the `requireAuth` middleware that consumes them.
 
-`web/` is a Vite/React app: routed screens live in `pages/`, reusable presentational pieces live in `components/`, the API client lives in `lib/api.js`, and `config.js` centralises environment-driven configuration (currently just the API base URL).
+`web/` is a Vite/React app with no router: `auth/` holds the `AuthProvider`/`useAuth()` context plus the `LoginForm`/`RegisterForm` components (registration is a client-side toggle inside the login screen, not a separate route); `pages/` holds the signed-in ticket screens, where `TicketsPage` owns list/detail/create as local state rather than URL params; reusable presentational pieces live in `components/`; the API client lives in `lib/api.js`; and `config.js` centralises environment-driven configuration (currently just the API base URL).
 
 ```
 support-desk/
@@ -28,19 +28,24 @@ support-desk/
 │       ├── db.js                 # pg connection pool
 │       ├── errors/               # AppError + notFound/validation/unauthenticated/conflict helpers
 │       ├── middleware/           # notFoundHandler, errorHandler (incl. Postgres 22P02 -> 400), requireAuth
-│       ├── repositories/         # ticketRepository.js (user-scoped queries), userRepository.js
-│       ├── routes/               # health.js, tickets.js (auth-gated), auth.js (register/login/me), index.js
+│       ├── repositories/         # ticketRepository.js (user-scoped queries, incl. status/priority/assignee updates), userRepository.js
+│       ├── routes/               # health.js, tickets.js (auth-gated: list/create/count/get/patch), auth.js (register/login/me), index.js
 │       ├── scripts/              # seed.js, boot.js (module-load sanity check), smoke.js, smoke-auth.js
 │       └── services/             # ticketService.js, userService.js (register), authService.js (login, getCurrentUser)
 └── web/
     └── src/
-        ├── App.jsx               # BrowserRouter + Routes (react-router)
-        ├── main.jsx               # React entrypoint
+        ├── App.jsx               # loading / LoginForm / signed-in app — no router
+        ├── main.jsx               # React entrypoint, wraps App in AuthProvider
         ├── config.js              # API_BASE, read from VITE_API_BASE
+        ├── auth/
+        │   ├── authContext.js     # AuthContext + useAuth()
+        │   ├── AuthProvider.jsx   # token/user/loading state, signIn/signUp/signOut
+        │   ├── LoginForm.jsx      # toggles to RegisterForm internally, no routing
+        │   └── RegisterForm.jsx
         ├── lib/
-        │   └── api.js             # fetchTickets, fetchTicketById, fetchOpenTicketCount
+        │   └── api.js             # ApiError, login, register, fetchCurrentUser, fetchTickets, fetchTicket, fetchTicketCount, createTicket, updateTicket
         ├── components/            # TicketCard, TicketList, ErrorMessage
-        └── pages/                 # TicketsPage, TicketDetailPage
+        └── pages/                 # TicketsPage (list/detail/create via local state), TicketDetailPage, CreateTicketPage
 ```
 
 ## Getting Started
@@ -146,11 +151,14 @@ Key concepts and decisions from building this project — useful as a checklist 
 - [ ] Environment-driven configuration: `dotenv` on the server, Vite's `import.meta.env` and `loadEnv` on the client
 - [ ] Trade-offs between a dev proxy (`vite.config.js` `server.proxy`) and an explicit `API_BASE` for talking to an API across environments
 - [ ] Client-side routing with `react-router` (`BrowserRouter`, `Routes`, `Route`, `Navigate`)
-- [ ] Separating presentational components (`components/`) from routed page components (`pages/`)
+- [ ] Separating presentational components (`components/`) from page-level components (`pages/`)
 - [ ] Writing a REST contract down as a spec before implementing it (see `specs/ticket-detail-view.md`) — status codes, JSON error shape, acceptance criteria
 - [ ] Orchestrating a two-app monorepo from a root `package.json` using `concurrently`
 - [ ] JWT-based auth: password hashing with bcrypt, signing/verifying short-lived access tokens, an anti-enumeration login check (constant-shape failure whether the account exists or the password's wrong), and scoping data queries to the authenticated user instead of trusting a client-supplied id
 - [ ] Writing smoke tests as small Node scripts instead of plain `curl` — a fast no-DB "does it even boot" check, an isolated auth-flow check, and a broader health/ready/tickets check, each with clear PASS/FAIL output
+- [ ] Centralizing client auth/session state in a React Context (`AuthProvider`/`useAuth()`) instead of scattering `localStorage` reads and ad hoc effects across pages
+- [ ] Lifting state up via callback props (`onUpdate`, `onCreated`, `onTicketsChanged`, `onSessionExpired`) to keep sibling views — a ticket's detail edit, the list, the header's open-ticket count — in sync without a global store
+- [ ] Deciding to drop client-side routing once it wasn't earning its complexity (no deep-linking was actually built on top of it), rather than keeping it out of habit
 
 ## Help
 
