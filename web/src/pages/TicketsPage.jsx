@@ -6,11 +6,18 @@ import ErrorMessage from '../components/ErrorMessage.jsx'
 import TicketDetailPage from './TicketDetailPage.jsx'
 import CreateTicketPage from './CreateTicketPage.jsx'
 
+const UNASSIGNED_VIEW_MS = 2000
+const RETURNING_MESSAGE_MS = 1500
+
 function TicketsPage({ onSessionExpired, onTicketsChanged }) {
   const [tickets, setTickets] = useState([])
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [creating, setCreating] = useState(false)
+  // null (not leaving) -> 'viewing' (show the just-updated ticket a beat
+  // longer) -> 'message' (show a "returning to list" notice) -> back to null,
+  // with selectedId cleared, once the timers below run out.
+  const [returnStage, setReturnStage] = useState(null)
   const { token, user } = useAuth()
 
   useEffect(() => {
@@ -23,6 +30,25 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
         else setError(err)
       })
   }, [token])
+
+  // Once a self-triggered edit removes the viewer's own visibility (e.g.
+  // unassigning yourself from a ticket you don't request), give them a beat
+  // to see the ticket's new state before swapping to a "returning" message
+  // and only then leaving the detail view — an instant jump back reads as a
+  // glitch rather than a deliberate consequence of the edit they just made.
+  useEffect(() => {
+    if (returnStage === 'viewing') {
+      const timer = setTimeout(() => setReturnStage('message'), UNASSIGNED_VIEW_MS)
+      return () => clearTimeout(timer)
+    }
+    if (returnStage === 'message') {
+      const timer = setTimeout(() => {
+        setSelectedId(null)
+        setReturnStage(null)
+      }, RETURNING_MESSAGE_MS)
+      return () => clearTimeout(timer)
+    }
+  }, [returnStage])
 
   if (creating) {
     return (
@@ -40,6 +66,9 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
   }
 
   if (selectedId != null) {
+    if (returnStage === 'message') {
+      return <p>Returning to tickets list…</p>
+    }
     return (
       <TicketDetailPage
         id={selectedId}
@@ -50,7 +79,7 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
             setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
           } else {
             setTickets((prev) => prev.filter((t) => t.id !== updated.id))
-            setSelectedId(null)
+            setReturnStage('viewing')
           }
           onTicketsChanged?.()
         }}
