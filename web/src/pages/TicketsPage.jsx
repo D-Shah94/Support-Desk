@@ -34,6 +34,7 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
           onTicketsChanged?.()
         }}
         onCancel={() => setCreating(false)}
+        onSessionExpired={onSessionExpired}
       />
     )
   }
@@ -47,6 +48,7 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
           setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
           onTicketsChanged?.()
         }}
+        onSessionExpired={onSessionExpired}
       />
     )
   }

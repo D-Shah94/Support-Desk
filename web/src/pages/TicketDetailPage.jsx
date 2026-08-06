@@ -3,7 +3,7 @@ import { fetchTicket, updateTicket } from '../lib/api.js'
 import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
-function TicketDetailPage({ id, onBack, onUpdate }) {
+function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
   const [ticket, setTicket] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -24,7 +24,10 @@ function TicketDetailPage({ id, onBack, onUpdate }) {
         if (!cancelled) setTicket(data)
       })
       .catch((err) => {
-        if (!cancelled) setError(err)
+        if (!cancelled) {
+          if (err.status === 401) onSessionExpired?.()
+          else setError(err)
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -43,7 +46,8 @@ function TicketDetailPage({ id, onBack, onUpdate }) {
       setTicket(updated)
       onUpdate?.(updated)
     } catch (err) {
-      setActionError(err.message)
+      if (err.status === 401) onSessionExpired?.()
+      else setActionError(err.message)
     } finally {
       setUpdating(false)
     }

@@ -3,7 +3,7 @@ import { createTicket } from '../lib/api.js'
 import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
-function CreateTicketPage({ onCreated, onCancel }) {
+function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
   const [subject, setSubject] = useState('')
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState('medium')
@@ -19,7 +19,8 @@ function CreateTicketPage({ onCreated, onCancel }) {
       const ticket = await createTicket({ subject, description, priority }, token)
       onCreated?.(ticket)
     } catch (err) {
-      setError(err.message)
+      if (err.status === 401) onSessionExpired?.()
+      else setError(err.message)
     } finally {
       setSubmitting(false)
     }
