@@ -71,9 +71,20 @@ export async function create({ subject, description, priority, requesterId }) {
   return findByIdVisibleTo(rows[0].id, requesterId);
 }
 
+async function findById(id) {
+  const { rows } = await query(`${SELECT_TICKET} WHERE t.id = $1`, [id]);
+  return rows[0] || null;
+}
+
 // Updates whichever of status/assigneeId/priority is provided, scoped by the same
 // visibility rule as every read. Returns null if the id doesn't exist or isn't visible
 // to userId — the two cases are indistinguishable by design, same as findByIdVisibleTo.
+//
+// The result is fetched via the unscoped findById, not findByIdVisibleTo: the UPDATE's
+// own WHERE clause already proved userId was authorized (checked against the row's
+// state *before* the update), so re-checking visibility against the *new* state would
+// produce a false "not found" whenever the update itself removes the actor's own
+// visibility (e.g. unassigning yourself from a ticket you don't also request).
 export async function updateVisibleTo(id, userId, { status, assigneeId, priority }) {
   const sets = [];
   const values = [];
@@ -104,5 +115,5 @@ export async function updateVisibleTo(id, userId, { status, assigneeId, priority
   );
 
   if (!rows[0]) return null;
-  return findByIdVisibleTo(id, userId);
+  return findById(rows[0].id);
 }
