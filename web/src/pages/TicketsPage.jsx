@@ -11,7 +11,7 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [creating, setCreating] = useState(false)
-  const { token } = useAuth()
+  const { token, user } = useAuth()
 
   useEffect(() => {
     fetchTickets(token)
@@ -45,7 +45,13 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
         id={selectedId}
         onBack={() => setSelectedId(null)}
         onUpdate={(updated) => {
-          setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+          const stillVisible = updated.requester === user?.email || updated.assignee === user?.email
+          if (stillVisible) {
+            setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+          } else {
+            setTickets((prev) => prev.filter((t) => t.id !== updated.id))
+            setSelectedId(null)
+          }
           onTicketsChanged?.()
         }}
         onSessionExpired={onSessionExpired}
