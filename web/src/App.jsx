@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import TicketsPage from "./pages/TicketsPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -11,12 +11,16 @@ function App() {
   const [count, setCount] = useState(null);
   const { user, token, loading, signOut } = useAuth();
 
-  useEffect(() => {
+  const refreshCount = useCallback(() => {
     if (!token) return;
     fetchTicketCount(token)
       .then(({ count }) => setCount(count))
       .catch(() => {});
   }, [token]);
+
+  useEffect(() => {
+    refreshCount();
+  }, [refreshCount]);
 
   if (loading) {
     return <p>Checking session…</p>;
@@ -41,7 +45,7 @@ function App() {
             path="/tickets"
             element={
               token ? (
-                <TicketsPage onSessionExpired={signOut} />
+                <TicketsPage onSessionExpired={signOut} onTicketsChanged={refreshCount} />
               ) : (
                 <Navigate to="/login" replace />
               )

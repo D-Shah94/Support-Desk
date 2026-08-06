@@ -6,7 +6,7 @@ import ErrorMessage from '../components/ErrorMessage.jsx'
 import TicketDetailPage from './TicketDetailPage.jsx'
 import CreateTicketPage from './CreateTicketPage.jsx'
 
-function TicketsPage({ onSessionExpired }) {
+function TicketsPage({ onSessionExpired, onTicketsChanged }) {
   const [tickets, setTickets] = useState([])
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
@@ -31,6 +31,7 @@ function TicketsPage({ onSessionExpired }) {
           setTickets((prev) => [ticket, ...prev])
           setCreating(false)
           setSelectedId(ticket.id)
+          onTicketsChanged?.()
         }}
         onCancel={() => setCreating(false)}
       />
@@ -42,9 +43,10 @@ function TicketsPage({ onSessionExpired }) {
       <TicketDetailPage
         id={selectedId}
         onBack={() => setSelectedId(null)}
-        onUpdate={(updated) =>
+        onUpdate={(updated) => {
           setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
-        }
+          onTicketsChanged?.()
+        }}
       />
     )
   }
