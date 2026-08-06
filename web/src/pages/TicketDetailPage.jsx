@@ -93,6 +93,9 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
         <span className={`badge badge--priority-${ticket.priority}`}>{ticket.priority}</span>
       </p>
       <p className="ticket-card__requester">{ticket.requester}</p>
+      <p className="ticket-card__assignee">
+        Assigned to: {ticket.assignee_name ?? ticket.assignee ?? 'Unassigned'}
+      </p>
       <p className="ticket-card__description">{ticket.description}</p>
       <label>
         Status
