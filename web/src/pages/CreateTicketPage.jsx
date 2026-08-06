@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createTicket } from '../lib/api.js'
-import { getToken } from '../lib/auth.js'
+import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
 function CreateTicketPage({ onCreated, onCancel }) {
@@ -9,13 +9,14 @@ function CreateTicketPage({ onCreated, onCancel }) {
   const [priority, setPriority] = useState('medium')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const { token } = useAuth()
 
   async function handleSubmit(event) {
     event.preventDefault()
     setSubmitting(true)
     setError(null)
     try {
-      const ticket = await createTicket({ subject, description, priority }, getToken())
+      const ticket = await createTicket({ subject, description, priority }, token)
       onCreated?.(ticket)
     } catch (err) {
       setError(err.message)

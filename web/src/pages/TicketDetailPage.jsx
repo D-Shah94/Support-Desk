@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchTicket, updateTicket } from '../lib/api.js'
-import { getToken, getUser } from '../lib/auth.js'
+import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
 function TicketDetailPage({ id, onBack }) {
@@ -10,6 +10,7 @@ function TicketDetailPage({ id, onBack }) {
   const [retryCount, setRetryCount] = useState(0)
   const [actionError, setActionError] = useState(null)
   const [updating, setUpdating] = useState(false)
+  const { token, user } = useAuth()
 
   useEffect(() => {
     let cancelled = false
@@ -18,7 +19,7 @@ function TicketDetailPage({ id, onBack }) {
     setActionError(null)
     setTicket(null)
 
-    fetchTicket(id, getToken())
+    fetchTicket(id, token)
       .then((data) => {
         if (!cancelled) setTicket(data)
       })
@@ -32,13 +33,13 @@ function TicketDetailPage({ id, onBack }) {
     return () => {
       cancelled = true
     }
-  }, [id, retryCount])
+  }, [id, retryCount, token])
 
   async function applyUpdate(patch) {
     setUpdating(true)
     setActionError(null)
     try {
-      const updated = await updateTicket(id, patch, getToken())
+      const updated = await updateTicket(id, patch, token)
       setTicket(updated)
     } catch (err) {
       setActionError(err.message)
@@ -103,7 +104,7 @@ function TicketDetailPage({ id, onBack }) {
       <p>
         <button
           type="button"
-          onClick={() => applyUpdate({ assigneeId: getUser()?.id })}
+          onClick={() => applyUpdate({ assigneeId: user?.id })}
           disabled={updating}
         >
           Assign to me
