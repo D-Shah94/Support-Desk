@@ -3,6 +3,10 @@ import { createTicket } from '../lib/api.js'
 import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
+// Mirrors MAX_TICKET_SUBJECT/MAX_TICKET_DESCRIPTION in server/src/constants/index.js
+const MAX_SUBJECT = 200
+const MAX_DESCRIPTION = 5000
+
 function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
   const [subject, setSubject] = useState('')
   const [description, setDescription] = useState('')
@@ -36,15 +40,19 @@ function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
           onChange={(event) => setSubject(event.target.value)}
           autoFocus
           required
+          maxLength={MAX_SUBJECT}
         />
       </label>
+      <p className="char-counter">{subject.length}/{MAX_SUBJECT}</p>
       <label>
         Description
         <textarea
           value={description}
           onChange={(event) => setDescription(event.target.value)}
+          maxLength={MAX_DESCRIPTION}
         />
       </label>
+      <p className="char-counter">{description.length}/{MAX_DESCRIPTION}</p>
       <label>
         Priority
         <select value={priority} onChange={(event) => setPriority(event.target.value)}>
