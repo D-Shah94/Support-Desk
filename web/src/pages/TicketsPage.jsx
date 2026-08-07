@@ -99,11 +99,19 @@ function TicketsPage({ onSessionExpired, onTicketsChanged }) {
     return <ErrorMessage message={error.message} />
   }
 
+  const statusCounts = tickets.reduce((counts, ticket) => {
+    counts[ticket.status] = (counts[ticket.status] ?? 0) + 1
+    return counts
+  }, {})
+
   return (
     <>
       <button type="button" onClick={() => setCreating(true)}>
         New ticket
       </button>
+      <p className="ticket-status-counts">
+        Open: {statusCounts.open ?? 0} · Pending: {statusCounts.pending ?? 0} · Closed: {statusCounts.closed ?? 0}
+      </p>
       <TicketList tickets={tickets} onSelect={setSelectedId} />
     </>
   )
