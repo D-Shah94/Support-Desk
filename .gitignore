@@ -15,3 +15,6 @@ Claude API Key.txt
 logs/
 *.log
 npm-debug.log*
+
+# Personal notes, not project documentation
+docs/interview-prep.md
