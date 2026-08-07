@@ -16,7 +16,7 @@
     "smoke:auth": "node src/scripts/smoke-auth.js",
     "smoke:local": "npm run seed && npm run smoke",
     "test": "vitest run --exclude \"**/*.int.test.js\"",
-    "test:integration": "vitest run \"src/**/*.int.test.js\"",
+    "test:integration": "vitest run int.test",
     "test:watch": "vitest"
   },
   "dependencies": {
