@@ -13,6 +13,8 @@ function TicketCard({ ticket, onSelect }) {
         <span className={`badge badge--priority-${ticket.priority}`}>{ticket.priority}</span>
       </p>
       <p className="ticket-card__requester">{ticket.requester}</p>
+      <p className="ticket-card__assignee">Assigned to: {ticket.assignee_name ?? ticket.assignee ?? 'Unassigned'}</p>
+      <p className="ticket-card__updated">Updated {new Date(ticket.updated_at).toLocaleDateString()}</p>
     </button>
   )
 }
