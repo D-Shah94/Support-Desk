@@ -39,6 +39,9 @@ function App() {
         <button type="button" onClick={signOut}>
           Log out ({user?.name ?? user?.email})
         </button>
+        {user?.last_login_at && (
+          <p className="last-login">Last login: {new Date(user.last_login_at).toLocaleString()}</p>
+        )}
       </header>
       <TicketsPage onSessionExpired={signOut} onTicketsChanged={refreshCount} />
       {count != null && <footer>{count} open tickets</footer>}
