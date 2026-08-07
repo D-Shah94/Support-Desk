@@ -14,7 +14,10 @@
     "boot": "node src/scripts/boot.js",
     "smoke": "node src/scripts/smoke.js",
     "smoke:auth": "node src/scripts/smoke-auth.js",
-    "smoke:local": "npm run seed && npm run smoke"
+    "smoke:local": "npm run seed && npm run smoke",
+    "test": "vitest run --exclude \"**/*.int.test.js\"",
+    "test:integration": "vitest run \"src/**/*.int.test.js\"",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -26,5 +29,8 @@
     "jsonwebtoken": "^9.0.3",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.22.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.10"
   }
 }
