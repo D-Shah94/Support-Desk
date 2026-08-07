@@ -27,11 +27,13 @@ support-desk/
 │       ├── data/                 # legacy in-memory tickets array — no longer wired up
 │       ├── db.js                 # pg connection pool
 │       ├── errors/               # AppError + notFound/validation/unauthenticated/conflict helpers
-│       ├── middleware/           # notFoundHandler, errorHandler (incl. Postgres 22P02 -> 400), requireAuth
+│       ├── middleware/           # notFoundHandler, errorHandler (incl. Postgres 22P02 -> 400), requireAuth, rateLimiters.js, requestLogger.js
 │       ├── repositories/         # ticketRepository.js (user-scoped queries, incl. status/priority/assignee updates), userRepository.js
 │       ├── routes/               # health.js, tickets.js (auth-gated: list/create/count/get/patch), auth.js (register/login/me), index.js
 │       ├── scripts/              # seed.js, boot.js (module-load sanity check), smoke.js, smoke-auth.js
 │       └── services/             # ticketService.js, userService.js (register), authService.js (login, getCurrentUser)
+│   # *.test.js / *.int.test.js files sit next to the code they test throughout server/src/
+│   # (see Testing below); vitest.config.js configures the runner.
 └── web/
     └── src/
         ├── App.jsx               # loading / LoginForm / signed-in app — no router
@@ -45,7 +47,8 @@ support-desk/
         ├── lib/
         │   └── api.js             # ApiError, login, register, fetchCurrentUser, fetchTickets, fetchTicket, fetchTicketCount, createTicket, updateTicket
         ├── components/            # TicketCard, TicketList, ErrorMessage
-        └── pages/                 # TicketsPage (list/detail/create via local state), TicketDetailPage, CreateTicketPage
+        ├── pages/                 # TicketsPage (list/detail/create via local state), TicketDetailPage, CreateTicketPage
+        └── test/                  # setup.js — Vitest/jsdom/@testing-library wiring (see Testing below)
 ```
 
 ## Getting Started
@@ -82,10 +85,37 @@ The web app reads its configuration from `web/.env`:
 
 ## Testing
 
-There's no test framework — these are plain Node scripts run from `server/`, manual/dev-invoked only (not wired into CI):
+Both apps have an automated Vitest suite, plus the original manual smoke scripts —
+the two are complementary, not redundant: Vitest covers isolated logic (and one
+deliberate real-database regression test), while the smoke scripts exercise a
+genuinely running server end to end.
 
 ```bash
 cd server
+npm test               # unit tests - repository/DB layer mocked, no DB needed
+npm run test:integration  # the one test that needs a real, migrated Postgres
+npm run test:watch      # either, in watch mode
+
+cd web
+npm test                # component tests (Vitest + React Testing Library, jsdom)
+npm run test:watch
+```
+
+Server unit tests cover `ticketService`/`userService` validation (length caps,
+email format, status/priority enums, error-code mapping). The one integration test
+(`ticketRepository.int.test.js`) verifies the self-unassign visibility fix directly
+against Postgres — some things can only be genuinely confirmed against real
+database behavior, not a mock. Web tests cover `ErrorMessage`, `LoginForm`/
+`RegisterForm`, and `TicketsPage`'s state machine (loading/empty/list states, the
+delayed return-to-list flow, and the merge-vs-remove branching on ticket updates).
+
+Test files sit next to the code they test (e.g. `ticketService.test.js` beside
+`ticketService.js`); `*.int.test.js` is the naming convention for anything needing a
+real database, kept out of the default `npm test` run.
+
+Manual smoke scripts, run from `server/`:
+
+```bash
 npm run boot        # sanity check: does the module graph even load? no network/DB, runs in under a second
 npm run smoke:auth  # register -> me -> login, plus 401 negative cases, against a fresh throwaway user
 npm run smoke       # health/ready, then tickets list/count/get-by-id as the seeded alice@example.com user
@@ -134,6 +164,12 @@ kill <PID>
 
 Then re-run `npm run dev`.
 
+**`{"error":{"code":"RATE_LIMITED",...}}` / `429` on `/api/auth/login`** — not a bug:
+login and register share a limiter capped at 10 requests per 15 minutes per IP
+(`server/src/middleware/rateLimiters.js`). Easy to hit by hand while manually
+poking at the app (e.g. repeatedly testing wrong-password cases). Wait out the
+window, or restart the server to reset the in-memory counter.
+
 **`npm error code EALLOWSCRIPTS` on `npm run install:all`** — this project's dependencies (`pg`, `node-pg-migrate`, `express`, `cors`, `helmet`, `dotenv`, `react`, `react-dom`, `react-router`, `concurrently`) have no install-time scripts, so this isn't a project issue. It happens when your global npm config (e.g. an `allow-scripts` entry in `~/.npmrc`, often set for an unrelated global CLI tool) leaks into the nested `npm install` as an inherited environment variable, which npm then blocks for project-scoped installs. Work around it by running the two installs directly instead of through `npm run`:
 
 ```bash
@@ -159,6 +195,8 @@ Key concepts and decisions from building this project — useful as a checklist 
 - [ ] Centralizing client auth/session state in a React Context (`AuthProvider`/`useAuth()`) instead of scattering `localStorage` reads and ad hoc effects across pages
 - [ ] Lifting state up via callback props (`onUpdate`, `onCreated`, `onTicketsChanged`, `onSessionExpired`) to keep sibling views — a ticket's detail edit, the list, the header's open-ticket count — in sync without a global store
 - [ ] Deciding to drop client-side routing once it wasn't earning its complexity (no deep-linking was actually built on top of it), rather than keeping it out of habit
+- [ ] Auditing a working app for production-readiness after the fact: rate limiting (`express-rate-limit` on auth routes), server-side field validation independent of client-side checks, fail-fast DB connection/statement timeouts, and a startup guard against deploying with a wildcard CORS origin
+- [ ] Deciding what to automate-test and how: mock the repository layer for fast, DB-free unit tests of validation logic, but write one real-database integration test for behavior that can only be genuinely verified against actual Postgres semantics (the self-unassign visibility fix) — testing depth where it matters instead of blanket coverage
 
 ## Help
 
