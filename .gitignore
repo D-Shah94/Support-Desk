@@ -17,4 +17,4 @@ logs/
 npm-debug.log*
 
 # Personal notes, not project documentation
-docs/interview-prep.md
+docs/interview-prep.*
