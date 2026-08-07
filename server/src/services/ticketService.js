@@ -1,6 +1,11 @@
 import * as ticketRepository from "../repositories/ticketRepository.js";
 import { AppError } from "../errors/AppError.js";
-import { TICKET_STATUSES, TICKET_PRIORITIES } from "../constants/index.js";
+import {
+  TICKET_STATUSES,
+  TICKET_PRIORITIES,
+  MAX_TICKET_SUBJECT,
+  MAX_TICKET_DESCRIPTION,
+} from "../constants/index.js";
 
 export async function listTicketsFor(userId) {
   return ticketRepository.findAllVisibleTo(userId);
@@ -28,6 +33,12 @@ export async function countTickets() {
 export async function createTicketFor(requesterId, { subject, description, priority }) {
   if (!subject || !subject.trim()) {
     throw AppError.validation("Subject is required");
+  }
+  if (subject.trim().length > MAX_TICKET_SUBJECT) {
+    throw AppError.validation(`Subject must be at most ${MAX_TICKET_SUBJECT} characters`);
+  }
+  if (description !== undefined && description.length > MAX_TICKET_DESCRIPTION) {
+    throw AppError.validation(`Description must be at most ${MAX_TICKET_DESCRIPTION} characters`);
   }
   if (priority !== undefined && !TICKET_PRIORITIES.includes(priority)) {
     throw AppError.validation(`Priority must be one of: ${TICKET_PRIORITIES.join(", ")}`);

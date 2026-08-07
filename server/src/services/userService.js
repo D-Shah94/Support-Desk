@@ -2,6 +2,10 @@ import { AppError } from "../errors/AppError.js";
 import { hashPassword } from "../auth/passwords.js";
 import { signAccessToken } from "../auth/tokens.js";
 import * as userRepository from "../repositories/userRepository.js";
+import { MAX_USER_NAME } from "../constants/index.js";
+
+// Pragmatic shape check, not full RFC 5322 - just enough to reject obviously-invalid strings.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function register({ email, name, password }) {
   // 1: missing fields -> AppError.validation
@@ -9,6 +13,14 @@ export async function register({ email, name, password }) {
   // Checking here produces a clean 400.
   if (!email || !name || !password) {
     throw AppError.validation(`Email, name, and password are required`);
+  }
+
+  if (!EMAIL_RE.test(email)) {
+    throw AppError.validation(`Email must be a valid email address`);
+  }
+
+  if (name.length > MAX_USER_NAME) {
+    throw AppError.validation(`Name must be at most ${MAX_USER_NAME} characters`);
   }
 
   // 2: password too short -> AppError.validation

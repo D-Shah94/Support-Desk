@@ -7,7 +7,13 @@ if (!config.databaseUrl) {
   );
 }
 
-const pool = new pg.Pool({ connectionString: config.databaseUrl });
+const pool = new pg.Pool({
+  connectionString: config.databaseUrl,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+  statement_timeout: 10000,
+});
 
 pool.on("error", (err) => {
   console.error("Unexpected idle client error", err);

@@ -25,4 +25,11 @@ const config = {
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 12),
 };
 
+if (config.env === "production" && config.corsOrigin === "*") {
+  console.warn(
+    "WARNING: CORS_ORIGIN is wildcard ('*') in production. " +
+      "Set it to your real origin(s) before exposing this server publicly.",
+  );
+}
+
 export default config;
