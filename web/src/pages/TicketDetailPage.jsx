@@ -92,10 +92,13 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
         <span className={`badge badge--status-${ticket.status}`}>{ticket.status}</span>
         <span className={`badge badge--priority-${ticket.priority}`}>{ticket.priority}</span>
       </p>
-      <p className="ticket-card__requester">{ticket.requester}</p>
+      <p className="ticket-card__requester">
+        Requested by: {ticket.requester_name ?? ticket.requester}
+      </p>
       <p className="ticket-card__assignee">
         Assigned to: {ticket.assignee_name ?? ticket.assignee ?? 'Unassigned'}
       </p>
+      <p className="ticket-card__created">Created {new Date(ticket.created_at).toLocaleDateString()}</p>
       <p className="ticket-card__description">{ticket.description}</p>
       <label>
         Status
