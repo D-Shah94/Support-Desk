@@ -82,6 +82,37 @@ describe('LoginForm', () => {
 
     expect(screen.getByText(/alice@example.com/)).toBeInTheDocument()
   })
+
+  it('toggles password visibility when Show/Hide is clicked', async () => {
+    renderWithAuth(<LoginForm />)
+    const passwordInput = screen.getByLabelText('Password')
+    expect(passwordInput).toHaveAttribute('type', 'password')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
+    expect(passwordInput).toHaveAttribute('type', 'text')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide' }))
+    expect(passwordInput).toHaveAttribute('type', 'password')
+  })
+
+  it('signs in with one click using a quick demo button', async () => {
+    const signIn = vi.fn().mockResolvedValue(undefined)
+    renderWithAuth(<LoginForm />, { signIn })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try as Alice (Customer)' }))
+
+    expect(signIn).toHaveBeenCalledWith('alice@example.com', 'password123')
+  })
+
+  it('displays a session-expired notice when provided by auth context', () => {
+    renderWithAuth(<LoginForm />, {
+      sessionNotice: 'Your session expired. Please sign in again to continue.',
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your session expired. Please sign in again to continue.',
+    )
+  })
 })
 
 describe('RegisterForm', () => {

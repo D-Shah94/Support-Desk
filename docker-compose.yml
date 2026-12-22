@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: supportdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-supportdesk_dev}
+      POSTGRES_DB: supportdesk
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supportdesk -d supportdesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4000
+      DATABASE_URL: postgres://supportdesk:${POSTGRES_PASSWORD:-supportdesk_dev}@db:5432/supportdesk
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-48-random-bytes}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4000}
+
+volumes:
+  pgdata:

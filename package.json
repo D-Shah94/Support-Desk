@@ -8,7 +8,9 @@
     "dev:server": "npm run dev --prefix server",
     "dev:web": "npm run dev --prefix web",
     "build": "npm run build --prefix web",
-    "start": "npm start --prefix server"
+    "migrate:up": "npm run migrate:up --prefix server",
+    "start": "npm start --prefix server",
+    "start:prod": "npm run build && npm start"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

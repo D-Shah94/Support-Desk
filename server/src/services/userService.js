@@ -1,6 +1,6 @@
 import { AppError } from "../errors/AppError.js";
 import { hashPassword } from "../auth/passwords.js";
-import { signAccessToken } from "../auth/tokens.js";
+import { signAccessToken, signRefreshToken } from "../auth/tokens.js";
 import * as userRepository from "../repositories/userRepository.js";
 import { MAX_USER_NAME } from "../constants/index.js";
 
@@ -32,11 +32,12 @@ export async function register({ email, name, password }) {
   const passwordHash = await hashPassword(password);
 
   try {
-    // 4: create user, sign token, return { user, token }
+    // 4: create user, sign token, return { user, token, refreshToken }
     const user = await userRepository.create({ email, name, passwordHash });
     const token = signAccessToken(user);
+    const refreshToken = signRefreshToken(user);
 
-    return { user, token };
+    return { user, token, refreshToken };
   } catch (err) {
     // 5: right Postgres code -> AppError.conflict
     if (err.code === "23505") {

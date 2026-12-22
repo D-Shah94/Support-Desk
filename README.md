@@ -71,17 +71,34 @@ The API listens on `http://localhost:4000`; the web app opens on Vite's dev serv
 
 Other root-level scripts:
 
-| Command              | Description                            |
-| -------------------- | -------------------------------------- |
-| `npm run dev:server` | Run only the API, with `--watch`       |
-| `npm run dev:web`    | Run only the web app's Vite dev server |
-| `npm run build`      | Production build of the web app        |
-| `npm start`          | Start the API (no watch)               |
+| Command              | Description                                         |
+| -------------------- | --------------------------------------------------- |
+| `npm run dev:server` | Run only the API, with `--watch`                    |
+| `npm run dev:web`    | Run only the web app's Vite dev server              |
+| `npm run build`      | Production build of the web PWA (`web/dist`)        |
+| `npm run migrate:up` | Apply pending Postgres migrations                   |
+| `npm start`          | Start the server (serves `web/dist` if built)       |
+| `npm run start:prod` | Build the web PWA and start the unified server      |
+
+### One-Command Hosting & Installable PWA
+
+When `web/dist` is built (`npm run build`), the Express server automatically serves both the `/api/*` endpoints and the React/Vite PWA from a **single URL** — no separate static host or cross-origin setup needed.
+
+To launch Support Desk + PostgreSQL together with Docker:
+
+```bash
+docker compose up --build
+```
+
+Then open `http://localhost:4000` (or your HTTPS deployment URL on Cloud Run, Render, Railway, or Fly.io):
+- **Desktop (Chrome / Edge)**: Click **Install app** in the header (or the install icon in the address bar) to pin Support Desk to your Dock, Start Menu, or desktop.
+- **Android (Chrome)**: Tap **Install app** to add it to your home screen as a full-screen app.
+- **iPhone / iPad (Safari)**: Tap **Share → Add to Home Screen** (an in-app hint guides users through this automatically).
 
 The web app reads its configuration from `web/.env`:
 
 - `VITE_API_PROXY_TARGET` — where the Vite dev server proxies `/api/*` requests (defaults to `http://localhost:4000`)
-- `VITE_API_BASE` — base URL the client prefixes onto API requests; leave empty to use the dev proxy above
+- `VITE_API_BASE` — base URL the client prefixes onto API requests; leave empty to use the dev proxy or same-origin hosting above
 
 ## Testing
 

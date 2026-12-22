@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as userRepository from "../repositories/userRepository.js";
 import { hashPassword } from "../auth/passwords.js";
-import { signAccessToken } from "../auth/tokens.js";
+import { signAccessToken, signRefreshToken } from "../auth/tokens.js";
 import { register } from "./userService.js";
 
 vi.mock("../repositories/userRepository.js");
@@ -57,10 +57,11 @@ describe("register", () => {
     });
   });
 
-  it("hashes the password, creates the user, and signs a token on success", async () => {
+  it("hashes the password, creates the user, and signs access + refresh tokens on success", async () => {
     hashPassword.mockResolvedValue("hashed:password123");
     userRepository.create.mockResolvedValue({ id: "u1", email: VALID.email, name: VALID.name });
     signAccessToken.mockReturnValue("signed.jwt.token");
+    signRefreshToken.mockReturnValue("signed.refresh.token");
 
     const result = await register(VALID);
 
@@ -73,6 +74,7 @@ describe("register", () => {
     expect(result).toEqual({
       user: { id: "u1", email: VALID.email, name: VALID.name },
       token: "signed.jwt.token",
+      refreshToken: "signed.refresh.token",
     });
   });
 

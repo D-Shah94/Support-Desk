@@ -21,6 +21,8 @@ function renderTicketsPage(props = {}) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  window.history.replaceState({}, '', '/')
+  localStorage.clear()
 })
 
 afterEach(() => {
@@ -185,5 +187,90 @@ describe('TicketsPage', () => {
     await userEvent.click(backButton)
 
     expect(await screen.findByText('Cannot log in')).toBeInTheDocument()
+  })
+
+  it('filters tickets by search query and status pill, with clear-filters recovery', async () => {
+    api.fetchTickets.mockResolvedValue([
+      {
+        id: 't1',
+        ticket_number: 1001,
+        subject: 'Cannot log in',
+        status: 'open',
+        priority: 'high',
+        requester: user.email,
+        requester_name: 'Alice Nguyen',
+      },
+      {
+        id: 't2',
+        ticket_number: 1002,
+        subject: 'Billing invoice question',
+        status: 'closed',
+        priority: 'low',
+        requester: user.email,
+        requester_name: 'Alice Nguyen',
+      },
+    ])
+
+    renderTicketsPage()
+    expect(await screen.findByText('Cannot log in')).toBeInTheDocument()
+    expect(screen.getByText('Billing invoice question')).toBeInTheDocument()
+
+    // Status pill filter
+    await userEvent.click(screen.getByRole('button', { name: /Closed \(1\)/ }))
+    expect(screen.queryByText('Cannot log in')).not.toBeInTheDocument()
+    expect(screen.getByText('Billing invoice question')).toBeInTheDocument()
+
+    // Search with no match shows contextual empty state + clear button
+    await userEvent.type(screen.getByLabelText('Search'), 'nonexistent')
+    expect(screen.getByText('No tickets match your current search or filters.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByText('Cannot log in')).toBeInTheDocument()
+    expect(screen.getByText('Billing invoice question')).toBeInTheDocument()
+  })
+
+  it('syncs detail navigation with browser history so Back returns to the list', async () => {
+    api.fetchTickets.mockResolvedValue([
+      { id: 't1', ticket_number: 1001, subject: 'Cannot log in', status: 'open', priority: 'high', requester: user.email },
+    ])
+    api.fetchTicket.mockResolvedValue({
+      id: 't1',
+      ticket_number: 1001,
+      subject: 'Cannot log in',
+      status: 'open',
+      priority: 'high',
+      requester: user.email,
+      assignee: null,
+      description: 'Need help',
+    })
+
+    renderTicketsPage()
+    await userEvent.click(await screen.findByRole('button', { name: /Cannot log in/ }))
+    expect(await screen.findByText('Need help')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/tickets/t1')
+
+    act(() => {
+      window.history.replaceState({}, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+
+    expect(await screen.findByRole('button', { name: /Cannot log in/ })).toBeInTheDocument()
+  })
+
+  it('auto-saves and restores new ticket drafts across view switches', async () => {
+    api.fetchTickets.mockResolvedValue([])
+
+    renderTicketsPage()
+    await userEvent.click(await screen.findByRole('button', { name: /\+ New ticket/ }))
+
+    await userEvent.type(screen.getByLabelText('Subject'), 'Printer offline')
+    await userEvent.type(screen.getByLabelText('Description'), 'Second floor printer is blinking red')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(await screen.findByRole('button', { name: /\+ New ticket/ }))
+
+    expect(screen.getByText(/Draft restored/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Subject')).toHaveValue('Printer offline')
+    expect(screen.getByLabelText('Description')).toHaveValue('Second floor printer is blinking red')
   })
 })

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { fetchTicket, updateTicket } from '../lib/api.js'
 import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
+import { useToast } from '../components/toastContext.js'
+import { emailsEqual, formatShortDate, formatTicketNumber } from '../lib/format.js'
 
-function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
+function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired, leavingNotice }) {
   const [ticket, setTicket] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -11,6 +13,10 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
   const [actionError, setActionError] = useState(null)
   const [updating, setUpdating] = useState(false)
   const { token, user } = useAuth()
+  const { showToast } = useToast()
+
+  const statusId = useId()
+  const priorityId = useId()
 
   useEffect(() => {
     let cancelled = false
@@ -36,15 +42,18 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
     return () => {
       cancelled = true
     }
-  }, [id, retryCount, token])
+  }, [id, retryCount, token, onSessionExpired])
 
-  async function applyUpdate(patch) {
+  async function applyUpdate(patch, successMessage) {
     setUpdating(true)
     setActionError(null)
     try {
       const updated = await updateTicket(id, patch, token)
       setTicket(updated)
       onUpdate?.(updated)
+      if (successMessage) {
+        showToast(successMessage, { tone: 'success' })
+      }
     } catch (err) {
       if (err.status === 401) onSessionExpired?.()
       else setActionError(err.message)
@@ -53,14 +62,33 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
     }
   }
 
-  if (loading) return <p role="status">Loading ticket…</p>
+  async function handleCopyLink() {
+    if (typeof window === 'undefined' || !navigator.clipboard?.writeText) {
+      showToast('Copy the URL from your browser address bar to share this ticket.', { tone: 'info' })
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      showToast('Ticket link copied to clipboard', { tone: 'success' })
+    } catch {
+      showToast('Could not copy automatically. Copy the URL from the address bar.', { tone: 'info' })
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="status-panel">
+        <p role="status">Loading ticket…</p>
+      </div>
+    )
+  }
 
   if (error) {
     if (error.status === 404) {
       return (
         <div>
           <ErrorMessage message={error.message} />
-          <button type="button" onClick={onBack}>
+          <button type="button" className="btn btn--subtle" onClick={onBack}>
             &larr; Back to tickets
           </button>
         </div>
@@ -68,79 +96,126 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired }) {
     }
     return (
       <div>
-        <ErrorMessage
-          message={error.message}
-          onRetry={() => setRetryCount((n) => n + 1)}
-        />
-        <button type="button" onClick={onBack}>
+        <ErrorMessage message={error.message} onRetry={() => setRetryCount((n) => n + 1)} />
+        <button type="button" className="btn btn--subtle" onClick={onBack}>
           &larr; Back to tickets
         </button>
       </div>
     )
   }
 
+  const displayNumber = formatTicketNumber(ticket)
+  const createdLabel = formatShortDate(ticket.created_at)
+  const updatedLabel = formatShortDate(ticket.updated_at)
+  const isAssignedToMe = emailsEqual(ticket.assignee, user?.email)
+  const isUnassigned = !ticket.assignee
+
   return (
-    <article className="ticket-card" aria-label={`Ticket #${ticket.id}: ${ticket.subject}`}>
-      <p>
-        <button type="button" onClick={onBack}>
+    <article className="ticket-card" aria-label={`Ticket ${displayNumber}: ${ticket.subject}`}>
+      <div className="detail-header">
+        <button type="button" className="btn btn--subtle btn--compact" onClick={onBack}>
           &larr; Back to tickets
         </button>
-      </p>
-      <p className="ticket-card__id">#{ticket.id}</p>
+        <button type="button" className="btn btn--ghost btn--compact" onClick={handleCopyLink}>
+          Copy link
+        </button>
+      </div>
+
+      {leavingNotice && (
+        <p className="notice-banner" role="status">
+          {leavingNotice}
+        </p>
+      )}
+
+      <p className="ticket-card__id">{displayNumber}</p>
       <h2>{ticket.subject}</h2>
       <p className="ticket-card__meta">
         <span className={`badge badge--status-${ticket.status}`}>{ticket.status}</span>
         <span className={`badge badge--priority-${ticket.priority}`}>{ticket.priority}</span>
       </p>
-      <p className="ticket-card__requester">
-        Requested by: {ticket.requester_name ?? ticket.requester}
-      </p>
-      <p className="ticket-card__assignee">
-        Assigned to: {ticket.assignee_name ?? ticket.assignee ?? 'Unassigned'}
-      </p>
-      <p className="ticket-card__created">Created {new Date(ticket.created_at).toLocaleDateString()}</p>
-      <p className="ticket-card__description">{ticket.description}</p>
-      <label>
-        Status
-        <select
-          value={ticket.status}
-          onChange={(event) => applyUpdate({ status: event.target.value })}
-          disabled={updating}
-        >
-          <option value="open">Open</option>
-          <option value="pending">Pending</option>
-          <option value="closed">Closed</option>
-        </select>
-      </label>
-      <label>
-        Priority
-        <select
-          value={ticket.priority}
-          onChange={(event) => applyUpdate({ priority: event.target.value })}
-          disabled={updating}
-        >
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-      </label>
-      <p>
-        <button
-          type="button"
-          onClick={() => applyUpdate({ assigneeId: user?.id })}
-          disabled={updating}
-        >
-          Assign to me
-        </button>
-        <button
-          type="button"
-          onClick={() => applyUpdate({ assigneeId: null })}
-          disabled={updating}
-        >
-          Unassign
-        </button>
-      </p>
-      {actionError && <ErrorMessage message={actionError} />}
+
+      <div className="detail-facts">
+        <p className="detail-facts__value ticket-card__requester">
+          Requested by: {ticket.requester_name ?? ticket.requester}
+        </p>
+        <p className="detail-facts__value ticket-card__assignee">
+          Assigned to: {ticket.assignee_name ?? ticket.assignee ?? 'Unassigned'}
+        </p>
+        {createdLabel && (
+          <p className="detail-facts__value ticket-card__created">Created: {createdLabel}</p>
+        )}
+        {updatedLabel && (
+          <p className="detail-facts__value ticket-card__updated">Updated: {updatedLabel}</p>
+        )}
+      </div>
+
+      {ticket.description ? (
+        <p className="ticket-card__description">{ticket.description}</p>
+      ) : (
+        <p className="ticket-card__description ticket-card__description--empty">
+          No description provided.
+        </p>
+      )}
+
+      <div className="detail-actions">
+        <div className="detail-actions__selects">
+          <div className="form-field">
+            <label htmlFor={statusId}>Status</label>
+            <select
+              id={statusId}
+              value={ticket.status}
+              onChange={(event) =>
+                applyUpdate({ status: event.target.value }, `Status set to ${event.target.value}`)
+              }
+              disabled={updating}
+            >
+              <option value="open">Open</option>
+              <option value="pending">Pending</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor={priorityId}>Priority</label>
+            <select
+              id={priorityId}
+              value={ticket.priority}
+              onChange={(event) =>
+                applyUpdate(
+                  { priority: event.target.value },
+                  `Priority set to ${event.target.value}`,
+                )
+              }
+              disabled={updating}
+            >
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="detail-actions__buttons">
+          <button
+            type="button"
+            className="btn btn--subtle"
+            onClick={() => applyUpdate({ assigneeId: user?.id }, 'Ticket assigned to you')}
+            disabled={updating || isAssignedToMe}
+          >
+            Assign to me
+          </button>
+          <button
+            type="button"
+            className="btn btn--subtle"
+            onClick={() => applyUpdate({ assigneeId: null }, 'Ticket unassigned')}
+            disabled={updating || isUnassigned}
+          >
+            Unassign
+          </button>
+        </div>
+
+        {actionError && <ErrorMessage message={actionError} />}
+      </div>
     </article>
   )
 }

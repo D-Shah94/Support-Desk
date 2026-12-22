@@ -2,7 +2,7 @@ import { query } from "../db.js";
 
 const SELECT_TICKET = `
     SELECT
-        t.id, t.subject, t.description, t.status, t.priority, t.created_at, t.updated_at,
+        t.id, t.ticket_number, t.subject, t.description, t.status, t.priority, t.created_at, t.updated_at,
         r.email AS requester,
         r.name AS requester_name,
         a.email AS assignee,

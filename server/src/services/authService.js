@@ -2,7 +2,11 @@
 
 import * as userRepository from "../repositories/userRepository.js";
 import { verifyPassword } from "../auth/passwords.js";
-import { signAccessToken } from "../auth/tokens.js";
+import {
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+} from "../auth/tokens.js";
 import { AppError } from "../errors/AppError.js";
 
 const DUMMY_HASH =
@@ -25,7 +29,35 @@ export async function login({ email, password }) {
   await userRepository.touchLastLogin(account.id);
 
   const user = await userRepository.findById(account.id);
-  return { user, token: signAccessToken(user) };
+  return {
+    user,
+    token: signAccessToken(user),
+    refreshToken: signRefreshToken(user),
+  };
+}
+
+export async function refreshSession({ refreshToken } = {}) {
+  if (!refreshToken || typeof refreshToken !== "string") {
+    throw AppError.unauthenticated("invalid or expired refresh token");
+  }
+
+  let payload;
+  try {
+    payload = verifyRefreshToken(refreshToken);
+  } catch {
+    throw AppError.unauthenticated("invalid or expired refresh token");
+  }
+
+  const user = await userRepository.findById(payload.sub);
+  if (!user) {
+    throw AppError.unauthenticated("invalid or expired refresh token");
+  }
+
+  return {
+    user,
+    token: signAccessToken(user),
+    refreshToken: signRefreshToken(user),
+  };
 }
 
 // let a client as "is this sotred token still good, and who is it?"

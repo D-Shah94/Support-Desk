@@ -1,17 +1,189 @@
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color-scheme: dark;
+
+  /* Light defaults + dark fallbacks for browsers without light-dark() */
+  --bg-page-light: #f1f5f9;
+  --bg-page-dark: #0b1220;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #131e32;
+  --bg-surface-elevated-light: #f8fafc;
+  --bg-surface-elevated-dark: #19263d;
+  --bg-input-light: #ffffff;
+  --bg-input-dark: #0e1729;
+
+  --text-primary-light: #0f172a;
+  --text-primary-dark: #f1f5f9;
+  --text-secondary-light: #475569;
+  --text-secondary-dark: #cbd5e1;
+  --text-muted-light: #64748b;
+  --text-muted-dark: #94a3b8;
+
+  --border-subtle-light: #e2e8f0;
+  --border-subtle-dark: rgba(148, 163, 184, 0.2);
+  --border-strong-light: #cbd5e1;
+  --border-strong-dark: rgba(148, 163, 184, 0.34);
+
+  --brand-light: #0284c7;
+  --brand-dark: #38bdf8;
+  --brand-hover-light: #0369a1;
+  --brand-hover-dark: #7dd3fc;
+  --brand-text-light: #ffffff;
+  --brand-text-dark: #082f49;
+  --brand-soft-light: #e0f2fe;
+  --brand-soft-dark: rgba(56, 189, 248, 0.16);
+
+  --danger-bg-light: #fef2f2;
+  --danger-bg-dark: rgba(248, 113, 113, 0.14);
+  --danger-border-light: #fecaca;
+  --danger-border-dark: rgba(248, 113, 113, 0.36);
+  --danger-text-light: #b91c1c;
+  --danger-text-dark: #fca5a5;
+
+  --notice-bg-light: #eff6ff;
+  --notice-bg-dark: rgba(56, 189, 248, 0.14);
+  --notice-border-light: #bfdbfe;
+  --notice-border-dark: rgba(56, 189, 248, 0.34);
+  --notice-text-light: #1e40af;
+  --notice-text-dark: #bae6fd;
+
+  --shadow-panel-light: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.05);
+  --shadow-panel-dark: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --shadow-card-hover-light: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover-dark: 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  --bg-page: var(--bg-page-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-surface-elevated: var(--bg-surface-elevated-light);
+  --bg-input: var(--bg-input-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --brand: var(--brand-light);
+  --brand-hover: var(--brand-hover-light);
+  --brand-text: var(--brand-text-light);
+  --brand-soft: var(--brand-soft-light);
+  --danger-bg: var(--danger-bg-light);
+  --danger-border: var(--danger-border-light);
+  --danger-text: var(--danger-text-light);
+  --notice-bg: var(--notice-bg-light);
+  --notice-border: var(--notice-border-light);
+  --notice-text: var(--notice-text-light);
+  --shadow-panel: var(--shadow-panel-light);
+  --shadow-card-hover: var(--shadow-card-hover-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-page: var(--bg-page-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-surface-elevated: var(--bg-surface-elevated-dark);
+    --bg-input: var(--bg-input-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-strong: var(--border-strong-dark);
+    --brand: var(--brand-dark);
+    --brand-hover: var(--brand-hover-dark);
+    --brand-text: var(--brand-text-dark);
+    --brand-soft: var(--brand-soft-dark);
+    --danger-bg: var(--danger-bg-dark);
+    --danger-border: var(--danger-border-dark);
+    --danger-text: var(--danger-text-dark);
+    --notice-bg: var(--notice-bg-dark);
+    --notice-border: var(--notice-border-dark);
+    --notice-text: var(--notice-text-dark);
+    --shadow-panel: var(--shadow-panel-dark);
+    --shadow-card-hover: var(--shadow-card-hover-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-surface-elevated: light-dark(var(--bg-surface-elevated-light), var(--bg-surface-elevated-dark));
+    --bg-input: light-dark(var(--bg-input-light), var(--bg-input-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --brand: light-dark(var(--brand-light), var(--brand-dark));
+    --brand-hover: light-dark(var(--brand-hover-light), var(--brand-hover-dark));
+    --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
+    --brand-soft: light-dark(var(--brand-soft-light), var(--brand-soft-dark));
+    --danger-bg: light-dark(var(--danger-bg-light), var(--danger-bg-dark));
+    --danger-border: light-dark(var(--danger-border-light), var(--danger-border-dark));
+    --danger-text: light-dark(var(--danger-text-light), var(--danger-text-dark));
+    --notice-bg: light-dark(var(--notice-bg-light), var(--notice-bg-dark));
+    --notice-border: light-dark(var(--notice-border-light), var(--notice-border-dark));
+    --notice-text: light-dark(var(--notice-text-light), var(--notice-text-dark));
+  }
+
+  color-scheme: light dark;
+  accent-color: var(--brand);
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+    --shadow-panel: var(--shadow-panel-dark);
+    --shadow-card-hover: var(--shadow-card-hover-dark);
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+    --shadow-panel: var(--shadow-panel-light);
+    --shadow-card-hover: var(--shadow-card-hover-light);
+  }
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #0f172a 0%, #142033 45%, #0b1220 100%);
-  color: #e2e8f0;
+  min-height: 100dvh;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1000;
+  background: var(--brand);
+  color: var(--brand-text);
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

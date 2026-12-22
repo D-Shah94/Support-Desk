@@ -19,11 +19,19 @@ async function apiFetch(path, { method = 'GET', body, token } = {}) {
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
+  let res
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      'Unable to reach Support Desk right now. Check your internet connection and try again.',
+    )
+  }
 
   const text = await res.text()
   let data = null
@@ -47,6 +55,10 @@ export function login(email, password) {
 
 export function register(email, name, password) {
   return apiFetch('/api/auth/register', { method: 'POST', body: { email, name, password } })
+}
+
+export function refreshAuthToken(refreshToken) {
+  return apiFetch('/api/auth/refresh', { method: 'POST', body: { refreshToken } })
 }
 
 export function fetchCurrentUser(token) {
