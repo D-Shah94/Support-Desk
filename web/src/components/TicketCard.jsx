@@ -5,6 +5,8 @@ function TicketCard({ ticket, onSelect }) {
   const requesterLabel = ticket.requester_name ?? ticket.requester
   const assigneeLabel = ticket.assignee_name ?? ticket.assignee ?? 'Unassigned'
   const updatedLabel = formatShortDate(ticket.updated_at)
+  const commentCount = Number(ticket.comment_count || 0)
+  const attachmentCount = Number(ticket.attachment_count || 0)
 
   return (
     <button
@@ -23,6 +25,16 @@ function TicketCard({ ticket, onSelect }) {
       <span className="ticket-card__meta">
         <span className={`badge badge--status-${ticket.status}`}>{ticket.status}</span>
         <span className={`badge badge--priority-${ticket.priority}`}>{ticket.priority}</span>
+        {commentCount > 0 && (
+          <span className="ticket-card__stat">
+            {commentCount} {commentCount === 1 ? 'reply' : 'replies'}
+          </span>
+        )}
+        {attachmentCount > 0 && (
+          <span className="ticket-card__stat">
+            {attachmentCount} {attachmentCount === 1 ? 'photo' : 'photos'}
+          </span>
+        )}
       </span>
 
       <span className="ticket-card__people">

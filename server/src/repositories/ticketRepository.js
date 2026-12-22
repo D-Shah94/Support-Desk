@@ -6,7 +6,9 @@ const SELECT_TICKET = `
         r.email AS requester,
         r.name AS requester_name,
         a.email AS assignee,
-        a.name AS assignee_name
+        a.name AS assignee_name,
+        (SELECT COUNT(*)::int FROM ticket_comments c WHERE c.ticket_id = t.id) AS comment_count,
+        (SELECT COUNT(*)::int FROM ticket_attachments f WHERE f.ticket_id = t.id) AS attachment_count
     FROM tickets t
     JOIN users r ON r.id = t.requester_id
     LEFT JOIN users a on a.id = t.assignee_id

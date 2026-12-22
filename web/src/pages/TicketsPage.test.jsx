@@ -273,4 +273,71 @@ describe('TicketsPage', () => {
     expect(screen.getByLabelText('Subject')).toHaveValue('Printer offline')
     expect(screen.getByLabelText('Description')).toHaveValue('Second floor printer is blinking red')
   })
+
+  it('loads comments and teammates on detail view and lets users post replies and reassign', async () => {
+    api.fetchTickets.mockResolvedValue([
+      { id: 't1', ticket_number: 1001, subject: 'VPN timeout', status: 'open', priority: 'high', requester: user.email },
+    ])
+    api.fetchTicket.mockResolvedValue({
+      id: 't1',
+      ticket_number: 1001,
+      subject: 'VPN timeout',
+      status: 'open',
+      priority: 'high',
+      requester: user.email,
+      assignee: null,
+      description: 'Drops every 10 minutes',
+    })
+    api.fetchComments.mockResolvedValue([
+      {
+        id: 'c1',
+        body: 'Looking into this now.',
+        author_id: 'u2',
+        author_name: 'Dana Okafor',
+        author_email: 'dev@supportdesk.local',
+        created_at: new Date().toISOString(),
+      },
+    ])
+    api.fetchAttachments.mockResolvedValue([])
+    api.fetchUsers.mockResolvedValue([
+      { id: 'u1', name: 'Alice Nguyen', email: 'alice@example.com' },
+      { id: 'u2', name: 'Dana Okafor', email: 'dev@supportdesk.local' },
+    ])
+    api.createComment.mockResolvedValue({
+      id: 'c2',
+      body: 'Thanks Dana!',
+      author_id: 'u1',
+      author_name: 'Alice Nguyen',
+      author_email: 'alice@example.com',
+      created_at: new Date().toISOString(),
+    })
+    api.updateTicket.mockResolvedValue({
+      id: 't1',
+      ticket_number: 1001,
+      subject: 'VPN timeout',
+      status: 'open',
+      priority: 'high',
+      requester: user.email,
+      assignee: 'dev@supportdesk.local',
+      assignee_name: 'Dana Okafor',
+      description: 'Drops every 10 minutes',
+    })
+
+    renderTicketsPage()
+    await userEvent.click(await screen.findByRole('button', { name: /VPN timeout/ }))
+
+    expect(await screen.findByText('Looking into this now.')).toBeInTheDocument()
+
+    // Reassign via teammate dropdown
+    const assigneeSelect = await screen.findByLabelText('Assignee')
+    await userEvent.selectOptions(assigneeSelect, 'u2')
+    expect(api.updateTicket).toHaveBeenCalledWith('t1', { assigneeId: 'u2' }, 'test-token')
+
+    // Post a reply
+    await userEvent.type(screen.getByLabelText('Add a reply'), 'Thanks Dana!')
+    await userEvent.click(screen.getByRole('button', { name: 'Send reply' }))
+
+    expect(api.createComment).toHaveBeenCalledWith('t1', 'Thanks Dana!', 'test-token')
+    expect(await screen.findByText('Thanks Dana!')).toBeInTheDocument()
+  })
 })

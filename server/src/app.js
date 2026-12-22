@@ -25,13 +25,14 @@ export function buildApp() {
     helmet({
       contentSecurityPolicy: {
         directives: {
+          imgSrc: ["'self'", "data:", "blob:"],
           upgradeInsecureRequests: null,
         },
       },
     }),
   );
   app.use(cors({ origin: config.corsOrigin }));
-  app.use(express.json());
+  app.use(express.json({ limit: "8mb" }));
 
   app.use("/api", generalLimiter, router);
   app.use("/api", notFoundHandler);

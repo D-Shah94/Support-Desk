@@ -1,12 +1,23 @@
 import { useEffect, useId, useState } from 'react'
-import { fetchTicket, updateTicket } from '../lib/api.js'
+import {
+  fetchAttachments,
+  fetchComments,
+  fetchTicket,
+  fetchUsers,
+  updateTicket,
+} from '../lib/api.js'
 import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
+import { AttachmentGallery } from '../components/AttachmentGallery.jsx'
+import { CommentThread } from '../components/CommentThread.jsx'
 import { useToast } from '../components/toastContext.js'
 import { emailsEqual, formatShortDate, formatTicketNumber } from '../lib/format.js'
 
 function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired, leavingNotice }) {
   const [ticket, setTicket] = useState(null)
+  const [comments, setComments] = useState([])
+  const [attachments, setAttachments] = useState([])
+  const [teammates, setTeammates] = useState([])
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [retryCount, setRetryCount] = useState(0)
@@ -17,6 +28,7 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired, leavingNotic
 
   const statusId = useId()
   const priorityId = useId()
+  const assigneeId = useId()
 
   useEffect(() => {
     let cancelled = false
@@ -24,10 +36,32 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired, leavingNotic
     setError(null)
     setActionError(null)
     setTicket(null)
+    setComments([])
+    setAttachments([])
 
     fetchTicket(id, token)
       .then((data) => {
-        if (!cancelled) setTicket(data)
+        if (cancelled) return
+        setTicket(data)
+
+        // Load supplemental details in parallel without blocking the main ticket view
+        Promise.resolve(fetchComments(id, token))
+          .then((list) => {
+            if (!cancelled && Array.isArray(list)) setComments(list)
+          })
+          .catch(() => {})
+
+        Promise.resolve(fetchAttachments(id, token))
+          .then((list) => {
+            if (!cancelled && Array.isArray(list)) setAttachments(list)
+          })
+          .catch(() => {})
+
+        Promise.resolve(fetchUsers(token))
+          .then((list) => {
+            if (!cancelled && Array.isArray(list)) setTeammates(list)
+          })
+          .catch(() => {})
       })
       .catch((err) => {
         if (!cancelled) {
@@ -109,6 +143,55 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired, leavingNotic
   const updatedLabel = formatShortDate(ticket.updated_at)
   const isAssignedToMe = emailsEqual(ticket.assignee, user?.email)
   const isUnassigned = !ticket.assignee
+
+  const currentAssigneeOption = teammates.find((member) => emailsEqual(member.email, ticket.assignee))
+  const currentAssigneeValue = currentAssigneeOption ? currentAssigneeOption.id : ''
+
+  function handleAssigneeSelect(event) {
+    const selectedUserId = event.target.value || null
+    if (selectedUserId === null) {
+      applyUpdate({ assigneeId: null }, 'Ticket unassigned')
+      return
+    }
+    const chosen = teammates.find((member) => member.id === selectedUserId)
+    const label = chosen ? `Assigned to ${chosen.name || chosen.email}` : 'Assignee updated'
+    applyUpdate({ assigneeId: selectedUserId }, label)
+  }
+
+  function handleCommentAdded(comment) {
+    setComments((prev) => [...prev, comment])
+    if (!ticket) return
+    const next = {
+      ...ticket,
+      comment_count: (ticket.comment_count ?? 0) + 1,
+      updated_at: comment.created_at || new Date().toISOString(),
+    }
+    setTicket(next)
+    onUpdate?.(next)
+  }
+
+  function handleAttachmentAdded(attachment) {
+    setAttachments((prev) => [...prev, attachment])
+    if (!ticket) return
+    const next = {
+      ...ticket,
+      attachment_count: (ticket.attachment_count ?? 0) + 1,
+      updated_at: attachment.created_at || new Date().toISOString(),
+    }
+    setTicket(next)
+    onUpdate?.(next)
+  }
+
+  function handleAttachmentRemoved(attachmentId) {
+    setAttachments((prev) => prev.filter((item) => item.id !== attachmentId))
+    if (!ticket) return
+    const next = {
+      ...ticket,
+      attachment_count: Math.max(0, (ticket.attachment_count ?? 1) - 1),
+    }
+    setTicket(next)
+    onUpdate?.(next)
+  }
 
   return (
     <article className="ticket-card" aria-label={`Ticket ${displayNumber}: ${ticket.subject}`}>
@@ -193,6 +276,29 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired, leavingNotic
               <option value="high">High</option>
             </select>
           </div>
+
+          {teammates.length > 0 && (
+            <div className="form-field">
+              <label htmlFor={assigneeId}>Assignee</label>
+              <select
+                id={assigneeId}
+                value={currentAssigneeValue}
+                onChange={handleAssigneeSelect}
+                disabled={updating}
+              >
+                <option value="">Unassigned</option>
+                {teammates.map((member) => {
+                  const isSelf = member.id === user?.id || emailsEqual(member.email, user?.email)
+                  return (
+                    <option key={member.id} value={member.id}>
+                      {member.name || member.email}
+                      {isSelf ? ' (you)' : ''}
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="detail-actions__buttons">
@@ -216,6 +322,24 @@ function TicketDetailPage({ id, onBack, onUpdate, onSessionExpired, leavingNotic
 
         {actionError && <ErrorMessage message={actionError} />}
       </div>
+
+      <AttachmentGallery
+        ticketId={id}
+        attachments={attachments}
+        token={token}
+        onAdded={handleAttachmentAdded}
+        onRemoved={handleAttachmentRemoved}
+        onSessionExpired={onSessionExpired}
+      />
+
+      <CommentThread
+        ticketId={id}
+        comments={comments}
+        currentUser={user}
+        token={token}
+        onCommentAdded={handleCommentAdded}
+        onSessionExpired={onSessionExpired}
+      />
     </article>
   )
 }

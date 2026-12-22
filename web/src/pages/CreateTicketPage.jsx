@@ -1,8 +1,13 @@
-import { useEffect, useId, useState } from 'react'
-import { createTicket } from '../lib/api.js'
+import { useEffect, useId, useRef, useState } from 'react'
+import { createTicket, uploadAttachment } from '../lib/api.js'
 import { useAuth } from '../auth/authContext.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import { useToast } from '../components/toastContext.js'
+import {
+  formatFileSize,
+  MAX_ATTACHMENTS_PER_TICKET,
+  prepareImageAttachment,
+} from '../lib/images.js'
 
 // Mirrors MAX_TICKET_SUBJECT/MAX_TICKET_DESCRIPTION in server/src/constants/index.js
 const MAX_SUBJECT = 200
@@ -46,9 +51,11 @@ function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
   const [subject, setSubject] = useState(() => initialDraft?.subject ?? '')
   const [description, setDescription] = useState(() => initialDraft?.description ?? '')
   const [priority, setPriority] = useState(() => initialDraft?.priority ?? 'medium')
+  const [pendingImages, setPendingImages] = useState([])
   const [draftRestored, setDraftRestored] = useState(() => Boolean(initialDraft))
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const fileInputRef = useRef(null)
   const { token } = useAuth()
   const { showToast } = useToast()
 
@@ -56,6 +63,7 @@ function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
   const subjectId = useId()
   const descriptionId = useId()
   const priorityBaseId = useId()
+  const uploadId = useId()
 
   useEffect(() => {
     try {
@@ -69,15 +77,73 @@ function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
     }
   }, [subject, description, priority])
 
+  async function addFiles(fileList) {
+    const files = Array.from(fileList || []).filter(Boolean)
+    if (files.length === 0) return
+
+    const remaining = MAX_ATTACHMENTS_PER_TICKET - pendingImages.length
+    if (files.length > remaining) {
+      setError(`You can attach up to ${MAX_ATTACHMENTS_PER_TICKET} screenshots per ticket.`)
+      return
+    }
+
+    setError(null)
+    try {
+      const prepared = []
+      for (const file of files) {
+        prepared.push(await prepareImageAttachment(file))
+      }
+      setPendingImages((prev) => [...prev, ...prepared])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  function handlePaste(event) {
+    const items = Array.from(event.clipboardData?.items || [])
+    const images = items
+      .filter((item) => item.type.startsWith('image/'))
+      .map((item) => item.getAsFile())
+      .filter(Boolean)
+    if (images.length > 0) {
+      event.preventDefault()
+      addFiles(images)
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setSubmitting(true)
     setError(null)
     try {
       const ticket = await createTicket({ subject, description, priority }, token)
+      let uploadedCount = 0
+      for (const image of pendingImages) {
+        try {
+          await uploadAttachment(
+            ticket.id,
+            {
+              filename: image.filename,
+              mimeType: image.mimeType,
+              dataBase64: image.dataBase64,
+            },
+            token,
+          )
+          uploadedCount += 1
+        } catch {
+          // Ticket is already created; user can retry failed screenshot uploads on detail page
+        }
+      }
       clearDraftStorage()
-      showToast('Ticket created', { tone: 'success' })
-      onCreated?.(ticket)
+      showToast(
+        uploadedCount > 0
+          ? `Ticket created with ${uploadedCount} screenshot${uploadedCount === 1 ? '' : 's'}`
+          : 'Ticket created',
+        { tone: 'success' },
+      )
+      onCreated?.({ ...ticket, attachment_count: uploadedCount })
     } catch (err) {
       if (err.status === 401) onSessionExpired?.()
       else setError(err.message)
@@ -91,11 +157,17 @@ function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
     setSubject('')
     setDescription('')
     setPriority('medium')
+    setPendingImages([])
     setDraftRestored(false)
   }
 
   return (
-    <form className="panel create-panel" onSubmit={handleSubmit} aria-labelledby={headingId}>
+    <form
+      className="panel create-panel"
+      onSubmit={handleSubmit}
+      onPaste={handlePaste}
+      aria-labelledby={headingId}
+    >
       <div className="create-panel__header">
         <div>
           <h2 id={headingId} className="create-panel__title">
@@ -177,6 +249,54 @@ function CreateTicketPage({ onCreated, onCancel, onSessionExpired }) {
           })}
         </div>
       </fieldset>
+
+      <div className="form-field">
+        <span className="upload-heading">
+          Screenshots or photos (optional, up to {MAX_ATTACHMENTS_PER_TICKET})
+        </span>
+        <label htmlFor={uploadId} className="upload-dropzone">
+          <input
+            ref={fileInputRef}
+            id={uploadId}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            multiple
+            className="visually-hidden"
+            disabled={submitting || pendingImages.length >= MAX_ATTACHMENTS_PER_TICKET}
+            onChange={(event) => addFiles(event.target.files)}
+          />
+          <span>
+            Tap to choose from camera/photos, or paste a screenshot (Ctrl+V / ⌘+V)
+          </span>
+        </label>
+
+        {pendingImages.length > 0 && (
+          <div className="attachment-grid">
+            {pendingImages.map((image, idx) => (
+              <div key={`${image.filename}-${idx}`} className="attachment-card">
+                <div className="attachment-card__preview">
+                  <img src={image.previewUrl} alt={image.filename} />
+                </div>
+                <div className="attachment-card__meta">
+                  <span className="attachment-card__name" title={image.filename}>
+                    {image.filename}
+                  </span>
+                  <span className="attachment-card__size">{formatFileSize(image.sizeBytes)}</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--compact attachment-card__remove"
+                  onClick={() =>
+                    setPendingImages((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
+                  }
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {error && <ErrorMessage message={error} />}
 

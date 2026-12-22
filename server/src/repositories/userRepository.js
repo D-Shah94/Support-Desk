@@ -47,3 +47,11 @@ export async function create({ email, name, passwordHash }) {
 export async function touchLastLogin(id) {
   await query(`UPDATE users SET last_login_at = now() WHERE id = $1`, [id]);
 }
+
+// listAll — minimal public teammate directory for assignee selection
+export async function listAll() {
+  const { rows } = await query(
+    `SELECT id, email, name FROM users ORDER BY lower(name), lower(email::text)`,
+  );
+  return rows;
+}

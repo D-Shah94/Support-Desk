@@ -95,6 +95,19 @@ Then open `http://localhost:4000` (or your HTTPS deployment URL on Cloud Run, Re
 - **Android (Chrome)**: Tap **Install app** to add it to your home screen as a full-screen app.
 - **iPhone / iPad (Safari)**: Tap **Share → Add to Home Screen** (an in-app hint guides users through this automatically).
 
+### Desktop Companion Browser Extension (`extension/`)
+
+For desktop Chrome/Edge users who want 1-click issue reporting from any webpage, this repo includes a Manifest V3 Side Panel extension in `extension/`:
+- **1-click Screenshot & Page Link**: Snap the active tab and attach the page URL straight to a new ticket.
+- **Live Open-Ticket Badge**: Displays your open ticket count right on the toolbar icon.
+- **30-second setup**: Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extension/` folder (see `extension/README.md`).
+
+### Everyday Support Workflows
+
+- **Comments & Replies**: Every ticket has a chronological conversation thread with instant reply posting (`GET/POST /api/tickets/:id/comments`).
+- **Screenshots & Mobile Photos**: Attach up to 5 PNG/JPG/WebP/GIF screenshots per ticket (from mobile camera/photos, drag-and-drop, clipboard paste `Ctrl+V`/`⌘+V`, or the companion extension) with full-screen lightbox viewing.
+- **Teammate Assignment**: Pick any teammate from the **Assignee** dropdown (`GET /api/users`) or use the 1-click **Assign to me** / **Unassign** buttons.
+
 The web app reads its configuration from `web/.env`:
 
 - `VITE_API_PROXY_TARGET` — where the Vite dev server proxies `/api/*` requests (defaults to `http://localhost:4000`)

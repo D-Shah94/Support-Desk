@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Support Desk Companion</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="ext-header">
+      <div class="ext-brand">
+        <img src="../icons/icon-48.png" alt="" width="28" height="28" />
+        <div>
+          <h1>Support Desk</h1>
+          <p id="user-subtitle" class="ext-subtitle">Quick ticket &amp; screenshot capture</p>
+        </div>
+      </div>
+      <div class="ext-header-actions">
+        <button id="open-web-btn" type="button" class="btn btn--ghost btn--sm" title="Open full Support Desk">
+          Open app
+        </button>
+        <button id="logout-btn" type="button" class="btn btn--ghost btn--sm" hidden>
+          Log out
+        </button>
+      </div>
+    </header>
+
+    <main class="ext-main">
+      <div id="status-banner" class="banner" role="status" hidden></div>
+      <div id="error-banner" class="banner banner--error" role="alert" hidden></div>
+
+      <!-- Auth view -->
+      <section id="auth-view" class="card" hidden>
+        <h2>Sign in</h2>
+
+        <form id="login-form" class="stack">
+          <div class="field">
+            <label for="server-url">Support Desk URL</label>
+            <input
+              id="server-url"
+              name="serverUrl"
+              type="url"
+              placeholder="http://localhost:4000"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <button id="login-submit" type="submit" class="btn btn--primary btn--full">
+            Log in
+          </button>
+        </form>
+
+        <div class="demo-row">
+          <p class="muted-label">Quick demo</p>
+          <div class="btn-row">
+            <button id="demo-alice-btn" type="button" class="btn btn--subtle btn--sm">
+              Alice (Customer)
+            </button>
+            <button id="demo-dana-btn" type="button" class="btn btn--subtle btn--sm">
+              Dana (Agent)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signed-in view -->
+      <section id="app-view" hidden>
+        <div class="tabs" role="tablist" aria-label="Support Desk views">
+          <button
+            id="tab-report"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-report"
+            class="tab-btn"
+          >
+            Report Issue
+          </button>
+          <button
+            id="tab-tickets"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-tickets"
+            class="tab-btn"
+          >
+            My Tickets (<span id="ticket-count-label">0</span>)
+          </button>
+        </div>
+
+        <!-- Report issue panel -->
+        <div id="panel-report" role="tabpanel" aria-labelledby="tab-report" class="card stack">
+          <div class="btn-row">
+            <button id="attach-tab-btn" type="button" class="btn btn--subtle btn--sm">
+              + Current page link
+            </button>
+            <button id="capture-btn" type="button" class="btn btn--subtle btn--sm">
+              Capture screenshot
+            </button>
+          </div>
+
+          <div id="screenshot-preview-wrap" class="screenshot-box" hidden>
+            <img id="screenshot-preview" alt="Captured tab screenshot" />
+            <button id="clear-screenshot-btn" type="button" class="btn btn--ghost btn--sm">
+              Remove screenshot
+            </button>
+          </div>
+
+          <form id="ticket-form" class="stack">
+            <div class="field">
+              <label for="ticket-subject">Subject</label>
+              <input
+                id="ticket-subject"
+                type="text"
+                maxlength="200"
+                placeholder="Short summary of the issue"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="ticket-description">Details</label>
+              <textarea
+                id="ticket-description"
+                rows="4"
+                maxlength="5000"
+                placeholder="What happened? Steps to reproduce…"
+              ></textarea>
+            </div>
+
+            <div class="field">
+              <label for="ticket-priority">Priority</label>
+              <select id="ticket-priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <button id="create-ticket-btn" type="submit" class="btn btn--primary btn--full">
+              Submit ticket
+            </button>
+          </form>
+        </div>
+
+        <!-- My tickets panel -->
+        <div id="panel-tickets" role="tabpanel" aria-labelledby="tab-tickets" class="card stack" hidden>
+          <div class="btn-row">
+            <input
+              id="ticket-search"
+              type="search"
+              placeholder="Search tickets…"
+              aria-label="Search tickets"
+            />
+            <button id="refresh-tickets-btn" type="button" class="btn btn--subtle btn--sm">
+              Refresh
+            </button>
+          </div>
+          <div id="tickets-list" class="ticket-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="sidepanel.js" type="module"></script>
+  </body>
+</html>

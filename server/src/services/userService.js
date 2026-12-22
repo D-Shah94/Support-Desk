@@ -49,3 +49,7 @@ export async function register({ email, name, password }) {
     throw err; // anything else is a real fault - keep it propagating
   }
 }
+
+export async function listUsers() {
+  return userRepository.listAll();
+}
