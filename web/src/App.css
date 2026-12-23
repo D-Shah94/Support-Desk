@@ -677,8 +677,14 @@ article.ticket-card h2 {
 
 .detail-actions__selects {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 0.85rem;
+}
+
+@media (min-width: 680px) {
+  .detail-actions__selects {
+    grid-template-columns: minmax(140px, 1fr) minmax(140px, 1fr) minmax(240px, 1.6fr);
+  }
 }
 
 .detail-actions__buttons {

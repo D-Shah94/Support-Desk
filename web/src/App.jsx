@@ -12,11 +12,11 @@ function App() {
   const { user, token, loading, signOut, handleSessionExpired } = useAuth()
 
   const refreshCount = useCallback(() => {
-    if (!token) return
+    if (!token || !user) return
     fetchTicketCount(token)
       .then(({ count }) => setCount(count))
       .catch(() => {})
-  }, [token])
+  }, [token, user])
 
   useEffect(() => {
     refreshCount()
